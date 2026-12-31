@@ -1,0 +1,91 @@
+export type PlanId = "free" | "pro" | "visionary";
+
+export const SUPPORT_EMAIL = "saitrishankb9@gmail.com";
+export const UPI_ID = "trishank@superyes";
+export const APPROVAL_WINDOW = "2–4 hours";
+export const PAYMENT_METHOD_LABEL = "Manual UPI (trishank@superyes)";
+
+export interface PlanConfig {
+  id: PlanId;
+  name: string;
+  priceInr: number;
+  priceLabel: string;
+  billingLabel: string;
+  dailyLimit: number | null;
+  limitLabel: string;
+  description: string;
+  features: string[];
+  popular?: boolean;
+}
+
+export const PLANS: Record<PlanId, PlanConfig> = {
+  free: {
+    id: "free",
+    name: "Free",
+    priceInr: 0,
+    priceLabel: "₹0",
+    billingLabel: "forever",
+    dailyLimit: 3,
+    limitLabel: "3 validations / day",
+    description: "Test the platform and validate early concepts.",
+    features: [
+      "3 validations per day",
+      "Competitor & market scan",
+      "Risk score & mitigation checklist",
+      "Saved report history",
+    ],
+  },
+  pro: {
+    id: "pro",
+    name: "Pro",
+    priceInr: 499,
+    priceLabel: "₹499",
+    billingLabel: "one-time · lifetime",
+    dailyLimit: 10,
+    limitLabel: "10 validations / day",
+    description: "For founders validating multiple ideas and iterating fast.",
+    features: [
+      "10 validations per day",
+      "Full PDF report export",
+      "Full CSV data export",
+      "Priority analysis queue",
+      "Lifetime access — no recurring fees",
+    ],
+    popular: true,
+  },
+  visionary: {
+    id: "visionary",
+    name: "Visionary",
+    priceInr: 1999,
+    priceLabel: "₹1,999",
+    billingLabel: "one-time · lifetime",
+    dailyLimit: null,
+    limitLabel: "Unlimited validations",
+    description: "Unlimited lifetime access with deep-dive SWOT & pivot strategy.",
+    features: [
+      "Unlimited validations",
+      "Deep-dive SWOT Analysis",
+      "Actionable Pivot Suggestions",
+      "Full PDF & CSV export",
+      "Priority email support",
+      "Lifetime access — no recurring fees",
+    ],
+  },
+};
+
+export const PLAN_LIST: PlanConfig[] = [PLANS.free, PLANS.pro, PLANS.visionary];
+
+export function normalizePlanId(plan: string | undefined | null): PlanId {
+  const p = String(plan ?? "free").toLowerCase();
+  if (p === "visionary" || p === "elite") return "visionary";
+  if (p === "pro") return "pro";
+  return "free";
+}
+
+export function getPlanConfig(plan: string | undefined | null): PlanConfig {
+  return PLANS[normalizePlanId(plan)];
+}
+
+export function getDailyLimit(plan: string | undefined | null): number | null {
+  return getPlanConfig(plan).dailyLimit;
+}

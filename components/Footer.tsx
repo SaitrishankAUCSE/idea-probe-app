@@ -6,13 +6,17 @@ import { motion } from "framer-motion";
 import { ArrowUp } from "lucide-react";
 import { IdeaProbeLogo } from "@/components/IdeaProbeLogo";
 
+import { SUPPORT_EMAIL } from "@/lib/plans";
+
 const HIDDEN_ROUTES = ["/", "/login", "/signup", "/forgot-password"];
 
 const footerLinks = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/validate", label: "Validate" },
   { href: "/history", label: "History" },
+  { href: "/billing", label: "Billing" },
   { href: "/pricing", label: "Pricing" },
+  { href: "/pricing#faq", label: "FAQ" },
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
 ];

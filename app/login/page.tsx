@@ -102,23 +102,16 @@ function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen bg-[#EAEAE7] text-[#111111] flex items-center justify-center px-4 pt-24 pb-12">
+    <div className="min-h-screen bg-[#EAEAE7] text-[#111111] flex items-center justify-center px-4 pt-16 pb-6">
       <div className="w-full max-w-[380px]">
-        <div className="text-center mb-7">
-          <Link href="/" className="inline-flex items-center gap-1.5 mb-4 text-xl tracking-[-0.025em]">
-            <IdeaProbeLogo className="w-5 h-5 shrink-0" />
-            <span>
-              <span className="font-normal text-[#141414]">Idea</span>
-              <span className="font-light text-[#383B3E]">Probe</span>
-            </span>
-          </Link>
-          <h1 className="text-[28px] font-normal tracking-[-0.03em] text-[#111111]">Welcome back</h1>
+        <div className="text-center mb-4">
+          <h1 className="text-[26px] font-normal tracking-[-0.03em] text-[#111111]">Welcome back</h1>
           <p className="text-[#686C70] text-[13px] mt-1">
             Sign in to open your validation dashboard
           </p>
         </div>
 
-        <div className="bg-white border border-black/[0.08] rounded-[4px] p-6 sm:p-7">
+        <div className="bg-white border border-black/[0.08] rounded-[4px] p-5 sm:p-6">
           <button
             onClick={handleGoogleLogin}
             disabled={isSubmitting}
@@ -134,14 +127,14 @@ function LoginForm() {
           </button>
 
           {/* Divider */}
-          <div className="flex items-center gap-4 my-6">
+          <div className="flex items-center gap-4 my-4">
             <div className="flex-1 h-px bg-border" />
             <span className="text-sm text-foreground-tertiary">or</span>
             <div className="flex-1 h-px bg-border" />
           </div>
 
           {/* Form */}
-          <form onSubmit={handleEmailLogin} className="space-y-4">
+          <form onSubmit={handleEmailLogin} className="space-y-3">
             {/* Email */}
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-foreground-secondary mb-1.5">
@@ -155,7 +148,7 @@ function LoginForm() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  placeholder="founder@company.com"
                   required
                   className="w-full pl-10 pr-4 py-2.5 rounded-[2px] bg-[#EAEAE7]/50 border border-black/[0.1] text-[#111111] placeholder:text-[#6E7276] text-[13px] focus:outline-none focus:border-black/30 transition-all"
                 />

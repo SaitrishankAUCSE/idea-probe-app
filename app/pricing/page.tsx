@@ -4,8 +4,18 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import {
+  APPROVAL_WINDOW,
+  PLAN_LIST,
+  PLANS,
+  SUPPORT_EMAIL,
+  UPI_ID,
+  normalizePlanId,
+  type PlanConfig,
+  type PlanId,
+} from "@/lib/plans";
+import { formatDateIN } from "@/lib/normalize-validation";
+import {
   Check,
-  Sparkles,
   Zap,
   Loader2,
   HelpCircle,
@@ -18,99 +28,32 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-const UPI_ID = "trishank@superyes";
-
-const plans = [
-  {
-    name: "Free",
-    price: "₹0",
-    annualPrice: "₹0",
-    amount: 0,
-    annualAmount: 0,
-    period: "forever",
-    annualPeriod: "forever",
-    description: "Perfect for testing the waters",
-    features: [
-      "3 validations per day",
-      "Competitor scan",
-      "Risk score",
-      "Basic report",
-    ],
-    priceId: "free" as const,
-    popular: false,
-  },
-  {
-    name: "Pro",
-    price: "₹499",
-    annualPrice: "₹399",
-    amount: 499,
-    annualAmount: 399 * 12,
-    period: "/month",
-    annualPeriod: "/mo, billed annually (₹4,788/yr)",
-    description: "For serious founders building real products",
-    features: [
-      "10 validations per day",
-      "Deep web search",
-      "Full PDF report",
-      "CSV competitor/risk export",
-      "Priority analysis",
-    ],
-    priceId: "pro" as const,
-    popular: true,
-  },
-  {
-    name: "Visionary",
-    price: "₹1,999",
-    annualPrice: "₹1,599",
-    amount: 1999,
-    annualAmount: 1599,
-    period: "/year",
-    annualPeriod: "/yr, billed annually",
-    description: "Yearly membership for power users",
-    features: [
-      "Unlimited validations",
-      "Advanced Reasoning AI (Gemini 2.5 Pro)",
-      "Deep-dive SWOT Analysis",
-      "Actionable Pivot Suggestions",
-      "Full PDF & CSV export",
-      "Priority founder support",
-    ],
-    priceId: "visionary" as const,
-    popular: false,
-  },
-];
-
 const faqs = [
   {
-    q: "Do I need a credit card for the free plan?",
-    a: "No. You can sign up and validate 3 ideas per day completely free without entering any payment details.",
+    q: "Do I need a credit card for the Free plan?",
+    a: `No. You can sign up and run ${PLANS.free.limitLabel} completely free without any payment details.`,
   },
   {
     q: "How do I pay and get upgraded?",
-    a: "Click Upgrade on your chosen plan, tap 'Pay via UPI App' to pay trishank@superyes using GPay, PhonePe, Paytm, or any UPI app, then upload your payment screenshot. Your plan activates as soon as the admin approves it.",
+    a: `Click Upgrade on your chosen plan, tap 'Pay via UPI App' to send the one-time amount to ${UPI_ID} using GPay, PhonePe, Paytm, or any UPI app, then upload your payment screenshot. Admin reviews requests within ${APPROVAL_WINDOW}, and your lifetime plan activates immediately upon approval.`,
   },
   {
-    q: "How does the AI search the web?",
-    a: "We use Gemini AI equipped with Google Search grounding. It actively searches for your specific idea, finds live competitors, and extracts market data on the fly.",
+    q: "Are Pro and Visionary one-time lifetime plans?",
+    a: `Yes. Pro (${PLANS.pro.priceLabel}) and Visionary (${PLANS.visionary.priceLabel}) are one-time lifetime upgrades with no recurring charges or auto-renewals.`,
   },
   {
-    q: "What is the difference between standard and advanced AI?",
-    a: "Our Free and Pro tiers use Gemini 2.5 Flash for fast, comprehensive validations. The Visionary plan utilizes Google's state-of-the-art reasoning model (Gemini 2.5 Pro) to perform ultra-deep logical deductions and SWOT analysis.",
+    q: "What happens if my payment proof is rejected or I need a refund?",
+    a: `If a screenshot is unclear or doesn't match a received transfer, your request is marked rejected and you can upload a clear screenshot again. If you were charged in error or your plan wasn't activated, email ${SUPPORT_EMAIL} within 7 days with your UTR for a full refund.`,
   },
   {
-    q: "Can I cancel anytime?",
-    a: "Yes. You can manage your subscription or cancel anytime. Contact support@ideaprobe.io and we'll handle it immediately. No questions asked.",
-  },
-  {
-    q: "What's in the PDF report?",
-    a: "The Pro and Visionary plans include a downloadable PDF containing your full scorecard, competitor links, risk mitigation strategies, and an executive summary. Perfect for sharing with co-founders or investors.",
+    q: "What is included in PDF & CSV exports?",
+    a: "Pro and Visionary accounts can download the full validation report as a formatted PDF and export all dimension scores, competitors, risks, and action steps as a CSV file.",
   },
 ];
 
 interface PaymentRequestSummary {
   id: string;
   plan: string;
-  annual: boolean;
   amount: number;
   utr: string;
   status: "pending" | "approved" | "rejected";
@@ -153,12 +96,14 @@ function compressImageToDataUrl(file: File): Promise<string> {
   });
 }
 
+const PLAN_RANK: Record<PlanId, number> = { free: 0, pro: 1, visionary: 2 };
+
 export default function PricingPage() {
   const router = useRouter();
   const { user } = useAuth();
-  const [isAnnual, setIsAnnual] = useState(false);
+  const [currentPlan, setCurrentPlan] = useState<PlanId | null>(null);
 
-  const [selectedPlan, setSelectedPlan] = useState<(typeof plans)[number] | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<PlanConfig | null>(null);
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [utr, setUtr] = useState("");
   const [screenshotDataUrl, setScreenshotDataUrl] = useState("");
@@ -169,13 +114,23 @@ export default function PricingPage() {
 
   const [myRequests, setMyRequests] = useState<PaymentRequestSummary[]>([]);
 
-  const fetchMyRequests = useCallback(async () => {
-    if (!user) return;
+  const fetchAccountBilling = useCallback(async () => {
+    if (!user) {
+      setCurrentPlan(null);
+      return;
+    }
     try {
-      const res = await fetch("/api/payments/my-requests");
-      if (res.ok) {
-        const data = await res.json();
+      const [reqRes, usageRes] = await Promise.all([
+        fetch("/api/payments/my-requests"),
+        fetch("/api/usage"),
+      ]);
+      if (reqRes.ok) {
+        const data = await reqRes.json();
         setMyRequests(data.requests || []);
+      }
+      if (usageRes.ok) {
+        const usageData = await usageRes.json();
+        setCurrentPlan(normalizePlanId(usageData.plan));
       }
     } catch {
       // silent
@@ -183,16 +138,19 @@ export default function PricingPage() {
   }, [user]);
 
   useEffect(() => {
-    fetchMyRequests();
-  }, [fetchMyRequests]);
+    fetchAccountBilling();
+  }, [fetchAccountBilling]);
 
-  const handleSelectPlan = (plan: (typeof plans)[number]) => {
+  const handleSelectPlan = (plan: PlanConfig) => {
     if (!user) {
       router.push("/signup");
       return;
     }
-    if (plan.priceId === "free") {
+    if (plan.id === "free") {
       router.push("/dashboard");
+      return;
+    }
+    if (currentPlan && PLAN_RANK[currentPlan] >= PLAN_RANK[plan.id]) {
       return;
     }
     setSelectedPlan(plan);
@@ -248,8 +206,8 @@ export default function PricingPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          plan: selectedPlan.priceId,
-          annual: isAnnual,
+          plan: selectedPlan.id,
+          annual: false,
           utr: utr.trim(),
           screenshot: screenshotDataUrl,
         }),
@@ -260,7 +218,7 @@ export default function PricingPage() {
         return;
       }
       setModalSuccess(true);
-      await fetchMyRequests();
+      await fetchAccountBilling();
     } catch {
       setModalError("Network error. Please try again.");
     } finally {
@@ -268,110 +226,116 @@ export default function PricingPage() {
     }
   };
 
-  const payableAmount = selectedPlan
-    ? isAnnual
-      ? selectedPlan.annualAmount
-      : selectedPlan.amount
-    : 0;
+  const payableAmount = selectedPlan ? selectedPlan.priceInr : 0;
 
   const upiDeepLink = selectedPlan
-    ? `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent("IdeaProbe")}&am=${payableAmount}&cu=INR&tn=${encodeURIComponent(`IdeaProbe ${selectedPlan.name} Plan${isAnnual ? " (Annual)" : ""}`)}`
+    ? `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent("IdeaProbe")}&am=${payableAmount}&cu=INR&tn=${encodeURIComponent(`IdeaProbe ${selectedPlan.name} Lifetime`)}`
     : "";
 
   return (
-    <div className="min-h-screen pt-24 pb-16 px-4">
+    <div className="min-h-screen bg-[#EAEAE7] text-[#111111] pt-24 pb-16 px-4">
       <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-14 relative">
+        <div className="text-center mb-12 relative">
           {user && (
             <button
               onClick={() => router.push("/dashboard")}
-              className="absolute right-0 top-0 text-xs font-mono uppercase tracking-wider text-[#A1A1AA] hover:text-white transition-colors"
+              className="hidden sm:inline-flex items-center gap-1 absolute right-0 top-0 text-xs font-mono uppercase tracking-wider text-[#686C70] hover:text-[#111111] transition-colors cursor-pointer"
             >
               Dashboard →
             </button>
           )}
-          <p className="text-[11px] text-[#767E85] uppercase tracking-[0.06em] mb-3">Plans &amp; UPI Upgrade</p>
-          <h1 className="text-[36px] sm:text-[44px] font-normal leading-[1.06] tracking-[-0.03em] text-[#111111] mb-4">
-            Simple, honest <span className="text-[#767E85]">pricing</span>
-          </h1>
-          <p className="text-[#686C70] text-[14px] max-w-xl mx-auto mb-8">
-            Start free. Pay directly via UPI when you&apos;re ready to upgrade —
-            your plan activates once verified by admin.
+          <p className="text-[11px] text-[#767E85] uppercase tracking-[0.06em] mb-3">
+            Plans &amp; One-Time UPI Upgrade
           </p>
-
-          <div className="flex items-center justify-center gap-4">
-            <span className={`text-sm font-medium transition-colors ${!isAnnual ? "text-foreground" : "text-foreground-tertiary"}`}>Monthly</span>
-            <button
-              onClick={() => setIsAnnual(!isAnnual)}
-              aria-label="Toggle annual billing"
-              className="relative w-14 h-7 rounded-full bg-background-secondary border border-border p-1 transition-colors hover:border-primary/50"
-            >
-              <div
-                className={`w-5 h-5 rounded-full gradient-primary transition-all duration-300 shadow-md ${isAnnual ? "translate-x-7" : "translate-x-0"}`}
-              />
-            </button>
-            <span className={`text-sm font-medium flex items-center gap-1.5 transition-colors ${isAnnual ? "text-foreground" : "text-foreground-tertiary"}`}>
-              Annually <span className="text-[10px] uppercase font-medium bg-[#080808] text-white px-2 py-0.5 rounded-[2px]">Save 20%</span>
-            </span>
-          </div>
+          <h1 className="text-[36px] sm:text-[44px] font-normal leading-[1.06] tracking-[-0.03em] text-[#111111] mb-4">
+            Simple, lifetime <span className="text-[#767E85]">pricing</span>
+          </h1>
+          <p className="text-[#686C70] text-[14px] max-w-xl mx-auto">
+            Start free. Pay once via UPI ({UPI_ID}) for lifetime Pro or Visionary access — no subscriptions or recurring fees.
+          </p>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-8 max-w-6xl mx-auto mb-16">
-          {plans.map((plan) => (
-            <div
-              key={plan.name}
-              className={`relative bg-white border rounded-[4px] p-7 transition-colors duration-150 flex flex-col justify-between ${
-                plan.popular
-                  ? "border-[#080808]"
-                  : "border-black/[0.08]"
-              }`}
-            >
-              <div>
-                {plan.popular && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-[2px] bg-[#080808] text-white text-[10px] font-medium uppercase tracking-wider">
-                    Popular
-                  </div>
-                )}
+        <div className="grid lg:grid-cols-3 gap-6 max-w-6xl mx-auto mb-16">
+          {PLAN_LIST.map((plan) => {
+            const isCurrent = currentPlan === plan.id;
+            const isLowerThanCurrent =
+              currentPlan !== null && PLAN_RANK[currentPlan] > PLAN_RANK[plan.id];
+            const disabled = isCurrent || isLowerThanCurrent;
 
-                <div className="mb-8">
-                  <div className="flex items-center gap-2 mb-2">
-                    {plan.popular && <Zap className="w-6 h-6 text-primary" />}
-                    <h2 className="text-2xl font-bold">{plan.name}</h2>
-                  </div>
-                  <p className="text-foreground-secondary">{plan.description}</p>
-                </div>
-
-                <div className="mb-8">
-                  <span className="text-5xl font-bold">{isAnnual ? plan.annualPrice : plan.price}</span>
-                  <span className="text-foreground-secondary text-sm ml-1">
-                    {isAnnual ? plan.annualPeriod : plan.period}
-                  </span>
-                </div>
-
-                <ul className="space-y-4 mb-10">
-                  {plan.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-3">
-                      <div className={`mt-1 rounded-full p-0.5 ${plan.popular ? "bg-primary/20 text-primary" : "bg-success/20 text-success"}`}>
-                        <Check className="w-3.5 h-3.5" />
-                      </div>
-                      <span className="text-foreground-secondary">{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <button
-                onClick={() => handleSelectPlan(plan)}
-                className={`w-full py-2.5 rounded-[2px] font-medium text-[12px] transition-colors flex items-center justify-center gap-2 cursor-pointer ${
-                  plan.popular
-                    ? "bg-[#080808] text-white hover:bg-[#1D1D1D]"
-                    : "bg-[#EAEAE7]/70 text-[#111111] border border-black/[0.12] hover:border-black/30"
+            return (
+              <div
+                key={plan.id}
+                className={`relative bg-white border rounded-[4px] p-7 transition-colors duration-150 flex flex-col justify-between ${
+                  isCurrent
+                    ? "border-[#206B53] ring-1 ring-[#206B53]/20"
+                    : plan.popular
+                    ? "border-[#080808]"
+                    : "border-black/[0.08]"
                 }`}
               >
-                {plan.name === "Free" ? (user ? "Continue Free" : "Get Started") : `Upgrade to ${plan.name}`}
-              </button>
-            </div>
-          ))}
+                <div>
+                  {isCurrent ? (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-[2px] bg-[#206B53] text-white text-[10px] font-medium uppercase tracking-wider">
+                      Current Plan
+                    </div>
+                  ) : plan.popular ? (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-[2px] bg-[#080808] text-white text-[10px] font-medium uppercase tracking-wider">
+                      Popular
+                    </div>
+                  ) : null}
+
+                  <div className="mb-6">
+                    <div className="flex items-center gap-2 mb-2">
+                      {plan.popular && <Zap className="w-5 h-5 text-[#111111]" />}
+                      <h2 className="text-2xl font-bold">{plan.name}</h2>
+                    </div>
+                    <p className="text-sm text-[#686C70]">{plan.description}</p>
+                  </div>
+
+                  <div className="mb-6">
+                    <span className="text-4xl sm:text-5xl font-bold">{plan.priceLabel}</span>
+                    <span className="text-[#686C70] text-sm ml-1.5">
+                      {plan.billingLabel}
+                    </span>
+                  </div>
+
+                  <ul className="space-y-3 mb-8">
+                    {plan.features.map((feature) => (
+                      <li key={feature} className="flex items-start gap-2.5 text-sm">
+                        <span className="mt-0.5 rounded-[2px] p-0.5 bg-[#EAEAE7] text-[#111111]">
+                          <Check className="w-3.5 h-3.5" />
+                        </span>
+                        <span className="text-[#383B3E]">{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => handleSelectPlan(plan)}
+                  className={`w-full py-2.5 rounded-[2px] font-medium text-[12px] transition-colors flex items-center justify-center gap-2 ${
+                    disabled
+                      ? "bg-[#EAEAE7] text-[#686C70] border border-black/[0.08] cursor-not-allowed"
+                      : plan.popular
+                      ? "bg-[#080808] text-white hover:bg-[#1D1D1D] cursor-pointer"
+                      : "bg-[#EAEAE7]/70 text-[#111111] border border-black/[0.12] hover:border-black/30 cursor-pointer"
+                  }`}
+                >
+                  {isCurrent
+                    ? "Active Plan"
+                    : isLowerThanCurrent
+                    ? `Included in ${PLANS[currentPlan!].name}`
+                    : plan.id === "free"
+                    ? user
+                      ? "Go to Dashboard"
+                      : "Get Started"
+                    : `Upgrade to ${plan.name} (${plan.priceLabel})`}
+                </button>
+              </div>
+            );
+          })}
         </div>
 
         {user && myRequests.length > 0 && (
@@ -381,15 +345,14 @@ export default function PricingPage() {
               {myRequests.map((req) => (
                 <div
                   key={req.id}
-                  className="glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-border"
+                  className="bg-white border border-black/[0.08] rounded-[4px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div>
-                    <p className="font-semibold capitalize">
-                      {req.plan} Plan{req.annual ? " (Annual)" : ""} — ₹
-                      {Number(req.amount).toLocaleString("en-IN")}
+                    <p className="font-semibold capitalize text-sm">
+                      {req.plan} Lifetime Plan — ₹{Number(req.amount).toLocaleString("en-IN")}
                     </p>
-                    <p className="text-xs text-foreground-tertiary">
-                      Submitted {new Date(req.createdAt).toLocaleString()}
+                    <p className="text-xs text-[#686C70]">
+                      Submitted {formatDateIN(req.createdAt)}
                       {req.utr ? ` · UTR: ${req.utr}` : ""}
                     </p>
                   </div>
@@ -409,39 +372,40 @@ export default function PricingPage() {
           </div>
         )}
 
-        <div className="max-w-3xl mx-auto mb-24">
-          <div className="glass-light rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6 border border-primary/20 bg-primary/5 relative overflow-hidden">
-            <div className="w-14 h-14 rounded-2xl gradient-primary flex items-center justify-center flex-shrink-0 shadow-lg">
-              <Zap className="w-7 h-7 text-white" />
+        <div className="max-w-3xl mx-auto mb-16">
+          <div className="bg-white border border-black/[0.08] rounded-[4px] p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6">
+            <div className="w-12 h-12 rounded-[2px] bg-[#080808] flex items-center justify-center flex-shrink-0">
+              <Zap className="w-6 h-6 text-white" />
             </div>
             <div className="flex-1 text-center sm:text-left">
-              <h3 className="text-lg font-bold text-foreground mb-1">Direct UPI Payment</h3>
-              <p className="text-foreground-secondary text-sm mb-3">
-                Select a plan above to open your UPI app, pay to the ID below, and upload your screenshot for admin approval.
+              <h3 className="text-lg font-bold text-[#111111] mb-1">Direct UPI Payment</h3>
+              <p className="text-[#686C70] text-sm mb-3">
+                Select a plan above to open your UPI app, pay to the ID below, and upload your screenshot for admin approval ({APPROVAL_WINDOW}).
               </p>
-              <div className="inline-flex items-center gap-2 bg-background/80 px-4 py-2 rounded-xl border border-white/10 font-mono text-primary-light font-bold">
+              <div className="inline-flex items-center gap-2 bg-[#EAEAE7] px-3.5 py-2 rounded-[2px] border border-black/[0.1] font-mono text-[#111111] font-semibold text-sm">
                 <span>{UPI_ID}</span>
                 <button
+                  type="button"
                   onClick={handleCopyUpi}
-                  className="text-foreground-secondary hover:text-foreground transition-colors"
+                  className="text-[#686C70] hover:text-[#111111] transition-colors cursor-pointer"
                   title="Copy UPI ID"
                 >
-                  {copiedUpi ? <CheckCircle2 className="w-4 h-4 text-success" /> : <Copy className="w-4 h-4" />}
+                  {copiedUpi ? <CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> : <Copy className="w-4 h-4" />}
                 </button>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="max-w-3xl mx-auto">
-          <h2 className="text-2xl font-bold text-center mb-10">Frequently Asked Questions</h2>
-          <div className="space-y-6">
+        <div id="faq" className="max-w-3xl mx-auto scroll-mt-24">
+          <h2 className="text-2xl font-bold text-center mb-8">Frequently Asked Questions</h2>
+          <div className="space-y-4">
             {faqs.map((faq, i) => (
-              <div key={i} className="glass-light rounded-2xl p-6 sm:p-8 flex gap-4 items-start border border-white/5">
-                <HelpCircle className="w-6 h-6 text-primary flex-shrink-0 mt-1" />
+              <div key={i} className="bg-white border border-black/[0.08] rounded-[4px] p-6 flex gap-4 items-start">
+                <HelpCircle className="w-5 h-5 text-[#111111] flex-shrink-0 mt-0.5" />
                 <div>
-                  <h3 className="font-semibold text-lg mb-2 text-foreground">{faq.q}</h3>
-                  <p className="text-foreground-secondary leading-relaxed">{faq.a}</p>
+                  <h3 className="font-semibold text-base mb-1.5 text-[#111111]">{faq.q}</h3>
+                  <p className="text-sm text-[#686C70] leading-relaxed">{faq.a}</p>
                 </div>
               </div>
             ))}
@@ -451,25 +415,27 @@ export default function PricingPage() {
 
       {selectedPlan && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="glass rounded-3xl p-6 sm:p-8 w-full max-w-lg max-h-[90vh] overflow-y-auto border border-border relative">
+          <div className="bg-white border border-black/[0.1] rounded-[4px] p-6 sm:p-8 w-full max-w-lg max-h-[90vh] overflow-y-auto relative text-[#111111]">
             <button
+              type="button"
               onClick={() => setSelectedPlan(null)}
               aria-label="Close modal"
-              className="absolute right-4 top-4 text-foreground-tertiary hover:text-foreground transition-colors"
+              className="absolute right-4 top-4 text-[#686C70] hover:text-[#111111] transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
             {modalSuccess ? (
               <div className="text-center py-6 space-y-4">
-                <div className="w-16 h-16 rounded-full bg-success/15 text-success flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-9 h-9" />
+                <div className="w-14 h-14 rounded-full bg-[#16A34A]/10 text-[#16A34A] flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-8 h-8" />
                 </div>
-                <h2 className="text-2xl font-bold">Payment Proof Submitted!</h2>
-                <p className="text-foreground-secondary text-sm max-w-sm mx-auto">
-                  We received your screenshot for the <strong className="text-foreground">{selectedPlan.name}</strong> plan (₹{payableAmount.toLocaleString("en-IN")}). Once the admin approves it, your account will be upgraded automatically.
+                <h2 className="text-2xl font-bold">Payment Proof Submitted</h2>
+                <p className="text-[#686C70] text-sm max-w-sm mx-auto">
+                  We received your screenshot for the <strong className="text-[#111111]">{selectedPlan.name}</strong> lifetime plan ({selectedPlan.priceLabel}). Admin will verify it within {APPROVAL_WINDOW}.
                 </p>
                 <button
+                  type="button"
                   onClick={() => setSelectedPlan(null)}
                   className="px-6 py-2.5 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-[12px] font-medium cursor-pointer"
                 >
@@ -479,21 +445,21 @@ export default function PricingPage() {
             ) : (
               <>
                 <h2 className="text-2xl font-bold mb-1">Upgrade to {selectedPlan.name}</h2>
-                <p className="text-foreground-secondary text-sm mb-6">
-                  Step 1: Pay <strong className="text-foreground">₹{payableAmount.toLocaleString("en-IN")}</strong> via UPI. Step 2: Upload your payment screenshot below.
+                <p className="text-[#686C70] text-sm mb-6">
+                  Step 1: Pay <strong className="text-[#111111]">{selectedPlan.priceLabel}</strong> (one-time) via UPI. Step 2: Upload your payment screenshot below.
                 </p>
 
-                <div className="rounded-2xl bg-background/80 border border-border p-4 mb-6 space-y-3">
+                <div className="rounded-[4px] bg-[#EAEAE7]/70 border border-black/[0.08] p-4 mb-6 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-foreground-tertiary uppercase font-semibold">UPI ID</span>
+                    <span className="text-xs text-[#767E85] uppercase font-semibold">UPI ID</span>
                     <button
                       type="button"
                       onClick={handleCopyUpi}
-                      className="text-xs text-primary hover:underline flex items-center gap-1"
+                      className="text-xs text-[#111111] hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       {copiedUpi ? (
                         <>
-                          <CheckCircle2 className="w-3.5 h-3.5 text-success" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A]" />
                           Copied
                         </>
                       ) : (
@@ -504,19 +470,19 @@ export default function PricingPage() {
                       )}
                     </button>
                   </div>
-                  <p className="font-mono text-lg font-bold text-primary-light select-all">{UPI_ID}</p>
+                  <p className="font-mono text-lg font-bold text-[#111111] select-all">{UPI_ID}</p>
                   <a
                     href={upiDeepLink}
                     className="w-full py-2.5 px-4 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-[12px] font-medium flex items-center justify-center gap-2 transition-colors"
                   >
                     <ExternalLink className="w-4 h-4" />
-                    Pay ₹{payableAmount.toLocaleString("en-IN")} via UPI App
+                    Pay {selectedPlan.priceLabel} via UPI App
                   </a>
                 </div>
 
                 <form onSubmit={handleSubmitProof} className="space-y-4">
                   <div>
-                    <label htmlFor="utr-input" className="block text-sm font-medium text-foreground-secondary mb-1.5">
+                    <label htmlFor="utr-input" className="block text-sm font-medium text-[#383B3E] mb-1.5">
                       UTR / Transaction ID (optional)
                     </label>
                     <input
@@ -525,23 +491,23 @@ export default function PricingPage() {
                       value={utr}
                       onChange={(e) => setUtr(e.target.value)}
                       placeholder="e.g. 432156789012"
-                      className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-foreground-tertiary focus:outline-none focus:border-primary"
+                      className="w-full px-3.5 py-2.5 rounded-[2px] bg-white border border-black/[0.12] text-[#111111] placeholder:text-[#767E85] focus:outline-none focus:border-[#080808]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-foreground-secondary mb-1.5">
-                      Payment Screenshot <span className="text-danger">*</span>
+                    <label className="block text-sm font-medium text-[#383B3E] mb-1.5">
+                      Payment Screenshot <span className="text-[#DC2626]">*</span>
                     </label>
-                    <label className="flex flex-col items-center justify-center w-full border-2 border-dashed border-border hover:border-primary/60 rounded-2xl p-4 cursor-pointer transition-colors bg-background/50">
-                      <Upload className="w-6 h-6 text-primary mb-2" />
-                      <span className="text-sm text-foreground-secondary text-center">
+                    <label className="flex flex-col items-center justify-center w-full border border-dashed border-black/20 hover:border-black/40 rounded-[4px] p-4 cursor-pointer transition-colors bg-[#EAEAE7]/40">
+                      <Upload className="w-5 h-5 text-[#111111] mb-2" />
+                      <span className="text-sm text-[#686C70] text-center">
                         {screenshotName ? screenshotName : "Click to upload payment screenshot (PNG/JPG)"}
                       </span>
                       <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
                     </label>
                     {screenshotDataUrl && (
-                      <div className="mt-3 rounded-xl overflow-hidden border border-border max-h-48 flex items-center justify-center bg-black/20">
+                      <div className="mt-3 rounded-[4px] overflow-hidden border border-black/[0.08] max-h-48 flex items-center justify-center bg-[#EAEAE7]/50">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={screenshotDataUrl} alt="Payment proof preview" className="max-h-48 object-contain" />
                       </div>
@@ -549,7 +515,9 @@ export default function PricingPage() {
                   </div>
 
                   {modalError && (
-                    <div className="text-sm text-danger bg-danger/10 px-4 py-2.5 rounded-lg">{modalError}</div>
+                    <div className="text-xs text-[#9E3330] bg-[#9E3330]/[0.06] border border-[#9E3330]/20 px-3.5 py-2.5 rounded-[2px]">
+                      {modalError}
+                    </div>
                   )}
 
                   <button

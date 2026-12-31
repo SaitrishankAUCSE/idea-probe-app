@@ -12,11 +12,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { SUPPORT_EMAIL } from '@/lib/plans';
 import { MotionConfig, motion } from 'framer-motion';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export interface PlasmaOneProps {
+export interface HomeLandingProps {
   className?: string;
 }
 
@@ -287,7 +288,7 @@ interface HeaderProps {
   onJoinClick: () => void;
 }
 
-function PlasmaOneLogo() {
+function IdeaProbeBrandLogo() {
   const rays = Array.from({ length: 18 }, (_, i) => {
     const angle = (i * 20 * Math.PI) / 180;
     const hubX = 14;
@@ -353,17 +354,40 @@ function PlasmaOneLogo() {
 
 const Header: React.FC<HeaderProps> = () => {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   return (
-    <header className="p1-header relative z-30 w-full border-b border-black/[0.08] h-[52px] flex items-center justify-between px-5">
-      <PlasmaOneLogo />
-      <button
-        type="button"
-        onClick={() => router.push(user ? '/dashboard' : '/login')}
-        className="p1-header-cta inline-flex items-center justify-center bg-[#080808] hover:bg-[#1d1d1d] active:bg-[#000000] text-white border border-white/[0.08] whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#080808] px-3.5 h-8 text-[11px] rounded-[2px] font-medium tracking-[-0.01em]"
-      >
-        {user ? 'Dashboard' : 'Sign up / Sign in'}
-      </button>
+    <header className="p1-header relative z-30 w-full border-b border-black/[0.08] h-[52px] flex items-center justify-between px-5 gap-4">
+      <IdeaProbeBrandLogo />
+      <nav className="hidden md:flex items-center gap-5 text-[11px] font-medium text-[#686C70]" aria-label="Primary navigation">
+        {user ? (
+          <>
+            <Link href="/dashboard" className="hover:text-[#111111] transition-colors">Dashboard</Link>
+            <Link href="/validate" className="hover:text-[#111111] transition-colors">Validate</Link>
+            <Link href="/history" className="hover:text-[#111111] transition-colors">History</Link>
+            <Link href="/billing" className="hover:text-[#111111] transition-colors">Billing</Link>
+            <Link href="/pricing" className="hover:text-[#111111] transition-colors">Pricing</Link>
+            <Link href="/settings" className="hover:text-[#111111] transition-colors">Settings</Link>
+          </>
+        ) : (
+          <>
+            <Link href="/pricing" className="hover:text-[#111111] transition-colors">Pricing</Link>
+            <a href="#sample-report" className="hover:text-[#111111] transition-colors">Examples</a>
+            <Link href="/pricing#faq" className="hover:text-[#111111] transition-colors">FAQ</Link>
+            <Link href="/terms" className="hover:text-[#111111] transition-colors">Terms</Link>
+          </>
+        )}
+      </nav>
+      {loading ? (
+        <div className="h-8 w-28 rounded-[2px] bg-black/[0.06] animate-pulse shrink-0" />
+      ) : (
+        <button
+          type="button"
+          onClick={() => router.push(user ? '/dashboard' : '/login')}
+          className="p1-header-cta inline-flex items-center justify-center bg-[#080808] hover:bg-[#1d1d1d] active:bg-[#000000] text-white border border-white/[0.08] whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#080808] px-3.5 h-8 text-[11px] rounded-[2px] font-medium tracking-[-0.01em]"
+        >
+          {user ? 'Dashboard' : 'Sign up / Sign in'}
+        </button>
+      )}
     </header>
   );
 };
@@ -375,7 +399,7 @@ interface HeroSectionProps {
 
 const HeroSection: React.FC<HeroSectionProps> = ({ emailInputRef }) => {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'error' | 'success'>('idle');
   const [statusMessage, setStatusMessage] = useState('');
@@ -410,78 +434,97 @@ const HeroSection: React.FC<HeroSectionProps> = ({ emailInputRef }) => {
     >
       <h1
         id="hero-heading"
-        className="p1-heading text-[36px] font-normal leading-[1.05] tracking-[-0.03em] text-[#111111] max-w-[310px] [text-wrap:balance]"
+        className="p1-heading text-[36px] font-normal leading-[1.05] tracking-[-0.03em] text-[#111111] max-w-[360px] [text-wrap:balance]"
       >
-        The <span className="text-[#767E85]">One</span> tool for
+        Validate your <span className="text-[#767E85]">startup</span>
         <br />
-        your idea
+        before you build
       </h1>
 
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="p1-form mt-6 w-full max-w-[310px] h-[42px] flex items-stretch"
-      >
-        <label htmlFor="waitlist-email" className="sr-only">
-          Email address
-        </label>
-        <div
-          className={`relative flex-1 min-w-0 bg-white border border-r-0 rounded-l-[2px] flex items-center transition-colors duration-150 ${status === 'error'
-            ? 'border-[#b94a48]/60'
-            : 'border-black/[0.07] focus-within:border-black/25'
-            }`}
-        >
-          <input
-            ref={emailInputRef}
-            id="waitlist-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (status !== 'idle') {
-                setStatus('idle');
-                setStatusMessage('');
-              }
-            }}
-            placeholder="Enter your email"
-            aria-invalid={status === 'error'}
-            className="p1-input w-full h-full bg-transparent pl-3 pr-8 text-[12px] text-[#111111] placeholder:text-[#6E7276] focus:outline-none"
-          />
-
-          <span
-            title="IdeaProbe instant access"
-            aria-hidden="true"
-            className="p1-input-badge absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-5 h-5 rounded-full transition-transform duration-150 hover:scale-110"
+      {loading ? (
+        <div className="p1-form mt-6 w-full max-w-[310px] h-[42px] bg-black/[0.06] rounded-[2px] animate-pulse" />
+      ) : user ? (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+          <Link
+            href="/validate"
+            className="inline-flex items-center justify-center bg-[#080808] hover:bg-[#1d1d1d] text-white font-medium rounded-[2px] px-5 h-9 text-[12px] tracking-[-0.01em] transition-colors"
           >
-            <svg viewBox="0 0 20 20" className="w-full h-full">
-              <circle cx="10" cy="10" r="9.4" fill="#E6F6F0" stroke="#9EDCC7" strokeWidth="0.8" />
-              <path
-                d="M12.8 7.5a3.5 3.5 0 1 0 0 5"
-                fill="none"
-                stroke="#3DA885"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-              />
-              <circle cx="10.2" cy="10" r="1.4" fill="#7CC9B0" />
-            </svg>
-          </span>
+            Validate an Idea
+          </Link>
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center justify-center bg-white hover:border-black/30 text-[#111111] border border-black/[0.12] font-medium rounded-[2px] px-5 h-9 text-[12px] tracking-[-0.01em] transition-colors"
+          >
+            Open Dashboard
+          </Link>
         </div>
-
-        <button
-          type="submit"
-          className="p1-submit bg-[#080808] hover:bg-[#1d1d1d] active:bg-[#000000] text-white font-medium whitespace-nowrap shrink-0 rounded-r-[2px] border border-[#080808] cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#080808] px-4 text-[11px] tracking-[-0.01em]"
+      ) : (
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="p1-form mt-6 w-full max-w-[310px] h-[42px] flex items-stretch"
         >
-          Sign up / Sign in
-        </button>
-      </form>
+          <label htmlFor="waitlist-email" className="sr-only">
+            Email address
+          </label>
+          <div
+            className={`relative flex-1 min-w-0 bg-white border border-r-0 rounded-l-[2px] flex items-center transition-colors duration-150 ${status === 'error'
+              ? 'border-[#b94a48]/60'
+              : 'border-black/[0.07] focus-within:border-black/25'
+              }`}
+          >
+            <input
+              ref={emailInputRef}
+              id="waitlist-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (status !== 'idle') {
+                  setStatus('idle');
+                  setStatusMessage('');
+                }
+              }}
+              placeholder="Enter your email"
+              aria-invalid={status === 'error'}
+              className="p1-input w-full h-full bg-transparent pl-3 pr-8 text-[12px] text-[#111111] placeholder:text-[#6E7276] focus:outline-none"
+            />
+
+            <span
+              title="IdeaProbe account"
+              aria-hidden="true"
+              className="p1-input-badge absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-5 h-5 rounded-full transition-transform duration-150 hover:scale-110"
+            >
+              <svg viewBox="0 0 20 20" className="w-full h-full">
+                <circle cx="10" cy="10" r="9.4" fill="#E6F6F0" stroke="#9EDCC7" strokeWidth="0.8" />
+                <path
+                  d="M12.8 7.5a3.5 3.5 0 1 0 0 5"
+                  fill="none"
+                  stroke="#3DA885"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                />
+                <circle cx="10.2" cy="10" r="1.4" fill="#7CC9B0" />
+              </svg>
+            </span>
+          </div>
+
+          <button
+            type="submit"
+            className="p1-submit bg-[#080808] hover:bg-[#1d1d1d] active:bg-[#000000] text-white font-medium whitespace-nowrap shrink-0 rounded-r-[2px] border border-[#080808] cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#080808] px-4 text-[11px] tracking-[-0.01em]"
+          >
+            Sign up / Sign in
+          </button>
+        </form>
+      )}
 
       <div className="p1-supporting-wrap mt-3 min-h-[16px]">
         {status === 'idle' ? (
           <p className="p1-supporting-text text-[11px] font-normal text-[#5E6266] leading-tight">
-            Get competitors, market sizing, and key risks in 30 seconds.
+            Structured market sizing, competitor scan, and risk analysis.
           </p>
         ) : (
           <p
@@ -501,21 +544,11 @@ const HeroSection: React.FC<HeroSectionProps> = ({ emailInputRef }) => {
       </div>
 
       <div
-        aria-label="Key financial benefits"
+        aria-label="IdeaProbe validation highlights"
         className="p1-benefits mt-5 w-full max-w-[340px] flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-[11px] leading-none tracking-[-0.01em]"
       >
         <div className="whitespace-nowrap">
-          <span className="font-semibold text-[#111111] tabular-nums">30s</span>{' '}
-          <span className="font-normal text-[#262626]">Scan time</span>
-        </div>
-
-        <span
-          aria-hidden="true"
-          className="p1-benefit-divider w-px h-3 bg-black/[0.16] shrink-0"
-        />
-
-        <div className="whitespace-nowrap">
-          <span className="font-semibold text-[#111111] tabular-nums">5</span>{' '}
+          <span className="font-semibold text-[#111111] tabular-nums">6</span>{' '}
           <span className="font-normal text-[#262626]">Scored dimensions</span>
         </div>
 
@@ -527,6 +560,16 @@ const HeroSection: React.FC<HeroSectionProps> = ({ emailInputRef }) => {
         <div className="whitespace-nowrap">
           <span className="font-semibold text-[#111111] tabular-nums">3/day</span>{' '}
           <span className="font-normal text-[#262626]">Free checks</span>
+        </div>
+
+        <span
+          aria-hidden="true"
+          className="p1-benefit-divider w-px h-3 bg-black/[0.16] shrink-0"
+        />
+
+        <div className="whitespace-nowrap">
+          <span className="font-semibold text-[#111111] tabular-nums">PDF/CSV</span>{' '}
+          <span className="font-normal text-[#262626]">Pro exports</span>
         </div>
       </div>
     </section>
@@ -643,12 +686,14 @@ interface PaymentCardProps {
   plan?: 'free' | 'pro' | 'elite' | 'visionary';
   holderName?: string;
   isLoggedIn?: boolean;
+  authLoading?: boolean;
 }
 
 const PaymentCard: React.FC<PaymentCardProps> = ({
   plan = 'free',
-  holderName = 'GUEST USER',
+  holderName = 'STARTUP VALIDATOR',
   isLoggedIn = false,
+  authLoading = false,
 }) => {
   const router = useRouter();
   const cardRef = useRef<HTMLAnchorElement | null>(null);
@@ -658,21 +703,26 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
 
   const active = isHovered || isLocked;
 
-  const isPaid = plan === 'pro' || plan === 'elite' || plan === 'visionary';
-  const tierLabel =
-    plan === 'visionary' || plan === 'elite'
-      ? 'VISIONARY'
-      : plan === 'pro'
-        ? 'PRO MEMBER'
-        : 'FREE TIER';
-  const cardDigits =
-    plan === 'visionary' || plan === 'elite'
+  const isPaid = isLoggedIn && (plan === 'pro' || plan === 'elite' || plan === 'visionary');
+  const tierLabel = authLoading
+    ? 'VERIFYING SESSION'
+    : !isLoggedIn
+      ? 'IDEAPROBE ACCESS'
+      : plan === 'visionary' || plan === 'elite'
+        ? 'VISIONARY'
+        : plan === 'pro'
+          ? 'PRO MEMBER'
+          : 'FREE TIER';
+  const cardDigits = !isLoggedIn
+    ? '••••  ••••  ••••  2026'
+    : plan === 'visionary' || plan === 'elite'
       ? '••••  ••••  ••••  8888'
       : plan === 'pro'
         ? '••••  ••••  ••••  0010'
         : '••••  ••••  ••••  0003';
-  const quotaLabel =
-    plan === 'visionary' || plan === 'elite'
+  const quotaLabel = !isLoggedIn
+    ? '3 FREE / DAY'
+    : plan === 'visionary' || plan === 'elite'
       ? 'UNLIMITED'
       : plan === 'pro'
         ? '10 / DAY'
@@ -947,18 +997,18 @@ const RockyLandscape: React.FC = () => {
 const CAPABILITIES = [
   {
     index: '01',
-    title: 'Competitor scan',
-    detail: 'Finds active rivals via live web search.',
+    title: 'Competitor & alternative scan',
+    detail: 'Identifies direct rivals and common market alternatives.',
   },
   {
     index: '02',
-    title: 'Market & TAM',
-    detail: 'Estimates demand, growth, and feasibility.',
+    title: 'Market & feasibility sizing',
+    detail: 'Scores demand, execution complexity, and unit economics.',
   },
   {
     index: '03',
-    title: 'Risk & pivots',
-    detail: 'Flags fatal assumptions and 90-day next steps.',
+    title: 'Risk & 90-day roadmap',
+    detail: 'Flags critical risks with concrete mitigation steps.',
   },
 ];
 
@@ -1014,7 +1064,92 @@ const BenefitsSection: React.FC = () => {
   );
 };
 
-/* Card Edition Showcase & Footer Waitlist */
+/* Sample Report Preview Section */
+const SampleReportSection: React.FC = () => {
+  return (
+    <section
+      id="sample-report"
+      aria-labelledby="sample-report-heading"
+      className="relative z-20 w-full bg-[#EAEAE7] border-t border-black/[0.08] scroll-mt-16"
+    >
+      <div className="max-w-[920px] mx-auto px-6 sm:px-10 py-16 sm:py-24">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <div>
+            <span className="inline-block text-[10px] font-mono uppercase tracking-[0.08em] px-2.5 py-1 rounded-[2px] bg-white border border-black/[0.1] text-[#111111] mb-3">
+              Sample Report · Illustrative Example
+            </span>
+            <h2
+              id="sample-report-heading"
+              className="text-[26px] sm:text-[34px] font-normal leading-[1.08] tracking-[-0.03em] text-[#111111]"
+            >
+              What every validation <span className="text-[#767E85]">includes</span>
+            </h2>
+          </div>
+          <Link
+            href="/validate"
+            className="inline-flex items-center justify-center bg-[#080808] hover:bg-[#1d1d1d] text-white text-[11px] font-medium px-4 h-9 rounded-[2px] transition-colors shrink-0"
+          >
+            Validate your idea
+          </Link>
+        </div>
+
+        <div className="bg-white border border-black/[0.08] rounded-[4px] p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-black/[0.08]">
+            <div>
+              <p className="text-[11px] font-mono uppercase tracking-wider text-[#767E85]">
+                Sample Idea
+              </p>
+              <p className="text-[15px] font-medium text-[#111111] mt-1">
+                B2B SaaS for automating GST invoice reconciliation for Indian D2C brands
+              </p>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="px-3.5 py-2 rounded-[2px] bg-[#EAEAE7] border border-black/[0.1] text-center">
+                <p className="text-[10px] font-mono uppercase text-[#686C70]">Score</p>
+                <p className="text-[22px] font-semibold text-[#111111] tabular-nums leading-tight">68/100</p>
+              </div>
+              <span className="px-3 py-1 rounded-[2px] bg-[#EAEAE7]/70 border border-black/[0.12] text-[11px] font-medium text-[#111111]">
+                Pivot Recommended
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-[13px]">
+            <div>
+              <p className="text-[11px] font-mono uppercase tracking-wider text-[#767E85] mb-1.5">
+                Market Estimate
+              </p>
+              <p className="font-medium text-[#111111] mb-1">Score: 7/10 · Bottom-up</p>
+              <p className="text-[#686C70] leading-relaxed">
+                ~50,000 active GST-registered D2C sellers in India × ₹18,000/yr SaaS ACV = ₹90 Cr addressable segment.
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-mono uppercase tracking-wider text-[#767E85] mb-1.5">
+                Primary Risk
+              </p>
+              <p className="font-medium text-[#111111] mb-1">Incumbent Bundling</p>
+              <p className="text-[#686C70] leading-relaxed">
+                Zoho Books and ClearTax already bundle basic GST filing; standalone reconciliation needs deeper ERP sync.
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-mono uppercase tracking-wider text-[#767E85] mb-1.5">
+                90-Day Next Step
+              </p>
+              <p className="font-medium text-[#111111] mb-1">Week 1–2 Discovery</p>
+              <p className="text-[#686C70] leading-relaxed">
+                Interview 15 D2C finance leads on Shopify + Tally reconciliation hours before writing code.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+/* Membership Showcase & Footer */
 type CardFinish = 'metal' | 'virtual';
 
 const AccessSection: React.FC = () => {
@@ -1080,8 +1215,8 @@ const AccessSection: React.FC = () => {
               role="img"
               aria-label={
                 isMetal
-                  ? 'Matte black PlasmaOne metal card preview'
-                  : 'Brushed silver PlasmaOne virtual card preview'
+                  ? 'IdeaProbe Pro membership card preview'
+                  : 'IdeaProbe Free tier card preview'
               }
               onPointerEnter={() => setCardHovered(true)}
               onPointerMove={handleCardPointerMove}
@@ -1263,21 +1398,37 @@ const AccessSection: React.FC = () => {
             </div>
           </div>
 
-          {/* Right: Minimal Headline & Matching Waitlist Form */}
+          {/* Right: Minimal Headline & CTA */}
           <div className="flex flex-col items-center md:items-start text-center md:text-left">
             <h2
               id="access-heading"
               className="text-[28px] sm:text-[38px] font-normal leading-[1.06] tracking-[-0.03em] text-[#111111] [text-wrap:balance]"
             >
-              One <span className="text-[#767E85]">score</span>
+              One <span className="text-[#767E85]">workspace</span>
               <br />
-              everywhere
+              for every decision
             </h2>
 
             <p className="mt-4 text-[13px] sm:text-[14px] font-normal text-[#686C70] max-w-[300px] leading-relaxed">
               Test, compare, and export startup reports from a single workspace.
             </p>
 
+            {user ? (
+              <div className="mt-6 flex flex-wrap items-center justify-center md:justify-start gap-2.5">
+                <Link
+                  href="/dashboard"
+                  className="inline-flex items-center justify-center bg-[#080808] hover:bg-[#1d1d1d] text-white font-medium rounded-[2px] px-5 h-9 text-[12px] transition-colors"
+                >
+                  Open Dashboard
+                </Link>
+                <Link
+                  href="/billing"
+                  className="inline-flex items-center justify-center bg-white hover:border-black/30 text-[#111111] border border-black/[0.12] font-medium rounded-[2px] px-5 h-9 text-[12px] transition-colors"
+                >
+                  View Billing
+                </Link>
+              </div>
+            ) : (
             <form
               onSubmit={handleSubmit}
               noValidate
@@ -1335,6 +1486,7 @@ const AccessSection: React.FC = () => {
                 Sign up / Sign in
               </button>
             </form>
+            )}
 
             <div className="mt-2.5 min-h-[16px]">
               {status !== 'idle' && (
@@ -1357,20 +1509,31 @@ const AccessSection: React.FC = () => {
         </motion.div>
       </div>
 
-      {/* Minimal Footer */}
-      <footer className="border-t border-black/[0.08] max-w-[920px] mx-auto px-6 sm:px-10 py-6 flex items-center justify-between text-[11px] text-[#686C70]">
-        <span className="text-[#111111] tracking-[-0.02em]">
-          Idea<span className="text-[#767E85]">Probe</span>
-        </span>
-        <span>© 2026 IdeaProbe</span>
+      {/* Full Home Footer */}
+      <footer className="border-t border-black/[0.08] max-w-[920px] mx-auto px-6 sm:px-10 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#686C70]">
+        <div className="flex items-center gap-3">
+          <span className="text-[#111111] font-medium tracking-[-0.02em]">
+            Idea<span className="text-[#767E85] font-normal">Probe</span>
+          </span>
+          <span>© 2026 IdeaProbe</span>
+        </div>
+        <nav aria-label="Footer navigation" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+          <Link href="/validate" className="hover:text-[#111111] transition-colors">Validate</Link>
+          <Link href="/pricing" className="hover:text-[#111111] transition-colors">Pricing</Link>
+          <a href="#sample-report" className="hover:text-[#111111] transition-colors">Examples</a>
+          <Link href="/pricing#faq" className="hover:text-[#111111] transition-colors">FAQ</Link>
+          <Link href="/terms" className="hover:text-[#111111] transition-colors">Terms</Link>
+          <Link href="/privacy" className="hover:text-[#111111] transition-colors">Privacy</Link>
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-[#111111] transition-colors">Contact</a>
+        </nav>
       </footer>
     </section>
   );
 };
 
-export const PlasmaOne: React.FC<PlasmaOneProps> = ({ className }) => {
+export const HomeLanding: React.FC<HomeLandingProps> = ({ className }) => {
   const emailInputRef = useRef<HTMLInputElement | null>(null);
-  const { user, profileVerified } = useAuth();
+  const { user, loading, profileVerified } = useAuth();
   const [plan, setPlan] = useState<'free' | 'pro' | 'elite' | 'visionary'>('free');
 
   useEffect(() => {
@@ -1387,7 +1550,7 @@ export const PlasmaOne: React.FC<PlasmaOneProps> = ({ className }) => {
   }, [user, profileVerified]);
 
   const holderName =
-    user?.displayName || user?.email?.split('@')[0] || 'GUEST USER';
+    user?.displayName || user?.email?.split('@')[0] || 'STARTUP VALIDATOR';
 
   const handleJoinWaitlistClick = () => {
     const input = emailInputRef.current;
@@ -1419,22 +1582,30 @@ export const PlasmaOne: React.FC<PlasmaOneProps> = ({ className }) => {
           {/* Layer 6: Top Navigation */}
           <Header onJoinClick={handleJoinWaitlistClick} />
 
-          {/* Layers 4, 5 & 6: Hero typography, waitlist form, benefits, and floating matte-black card */}
+          {/* Layers 4, 5 & 6: Hero typography, form/CTAs, benefits, and interactive membership card */}
           <main className="p1-main relative z-20 flex-1 flex flex-col items-center pb-24">
             <HeroSection emailInputRef={emailInputRef} />
-            <PaymentCard plan={plan} holderName={holderName} isLoggedIn={Boolean(user)} />
+            <PaymentCard
+              plan={plan}
+              holderName={holderName}
+              isLoggedIn={Boolean(user)}
+              authLoading={loading}
+            />
           </main>
         </div>
 
-        {/* Section 2: Minimal Capabilities Strip */}
+        {/* Section 2: Capabilities Strip */}
         <BenefitsSection />
 
-        {/* Section 3: Card Edition & Early Access + Footer */}
+        {/* Section 3: Sample Report Preview */}
+        <SampleReportSection />
+
+        {/* Section 4: Membership Showcase & Footer */}
         <AccessSection />
       </div>
     </MotionConfig>
   );
 };
 
-export default PlasmaOne;
+export default HomeLanding;
 

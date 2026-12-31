@@ -23,7 +23,7 @@ const CustomTooltip = ({ active, payload }: any) => {
     return (
       <div className="glass-light p-3 rounded-lg border border-white/10 shadow-xl">
         <p className="font-semibold text-foreground text-sm mb-1">{payload[0].payload.subject}</p>
-        <p className="text-primary-light font-bold text-lg">{payload[0].value}/10</p>
+        <p className="text-primary-light font-bold text-lg">{payload[0].value}/100</p>
       </div>
     );
   }
@@ -42,7 +42,7 @@ export function RadarChart({ data }: RadarChartProps) {
           />
           <PolarRadiusAxis 
             angle={30} 
-            domain={[0, 10]} 
+            domain={[0, 100]} 
             tick={false} 
             axisLine={false} 
           />

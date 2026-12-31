@@ -16,14 +16,17 @@ interface NavLink {
 }
 
 const publicLinks: NavLink[] = [
-  { href: "/pricing", label: "pricing" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/#sample-report", label: "Examples" },
+  { href: "/pricing#faq", label: "FAQ" },
 ];
 
 const authLinks: NavLink[] = [
-  { href: "/validate", label: "validate" },
-  { href: "/history", label: "history" },
-  { href: "/dashboard", label: "dashboard" },
-  { href: "/pricing", label: "pricing" },
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/validate", label: "Validate" },
+  { href: "/history", label: "History" },
+  { href: "/billing", label: "Billing" },
+  { href: "/pricing", label: "Pricing" },
 ];
 
 const authPages = ["/login", "/signup", "/forgot-password"];

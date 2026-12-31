@@ -55,10 +55,8 @@ export async function POST(req: NextRequest) {
     // 6. Save the result to Firestore
     const validationId = await saveValidation(userId, idea, result);
 
-    // 7. Increment user's usage counter (non-VIP only)
-    if (!isVip) {
-      await incrementUsage(userId);
-    }
+    // 7. Increment user's usage counter for accurate reporting
+    await incrementUsage(userId);
 
     // 8. Return success response with ID so client can redirect
     return NextResponse.json({ success: true, validationId });

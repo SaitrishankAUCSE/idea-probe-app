@@ -9,6 +9,7 @@ interface ScoreGaugeProps {
 }
 
 export function ScoreGauge({ score, size = 160 }: ScoreGaugeProps) {
+  const safeScore = Number.isFinite(Number(score)) ? Math.max(0, Math.min(100, Number(score))) : 0;
   const [currentScore, setCurrentScore] = useState(0);
   const strokeWidth = size * 0.08;
   const radius = (size - strokeWidth) / 2;
@@ -16,15 +17,15 @@ export function ScoreGauge({ score, size = 160 }: ScoreGaugeProps) {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setCurrentScore(score);
+      setCurrentScore(safeScore);
     }, 100);
     return () => clearTimeout(timer);
-  }, [score]);
+  }, [safeScore]);
 
   // Color logic based on score
   const getColor = () => {
-    if (score >= 80) return "#10B981"; // success
-    if (score >= 50) return "#F59E0B"; // warning
+    if (safeScore >= 80) return "#10B981"; // success
+    if (safeScore >= 50) return "#F59E0B"; // warning
     return "#EF4444"; // danger
   };
 

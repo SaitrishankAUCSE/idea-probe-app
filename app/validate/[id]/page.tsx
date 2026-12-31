@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import React, { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { AuthGuard } from "@/components/AuthGuard";
-import { ScoreCard } from "@/components/ScoreCard";
 import { DimensionBar } from "@/components/DimensionBar";
 import { CompetitorCard } from "@/components/CompetitorCard";
 import { RiskCard } from "@/components/RiskCard";
 import { RadarChart } from "@/components/charts/RadarChart";
 import { ScoreGauge } from "@/components/charts/ScoreGauge";
+import { formatDateIN, normalizeValidationDoc } from "@/lib/normalize-validation";
 import type { ValidationDoc } from "@/types";
 import {
   Loader2,
@@ -27,6 +27,8 @@ import {
   CheckCircle2,
   Lock,
   FileSpreadsheet,
+  Check,
+  RotateCcw,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -52,6 +54,61 @@ const itemVariants: Variants = {
     transition: { type: "spring", stiffness: 300, damping: 24 }
   }
 };
+
+class ReportRenderBoundary extends React.Component<
+  { children: React.ReactNode; onRetry: () => void },
+  { hasError: boolean }
+> {
+  constructor(props: { children: React.ReactNode; onRetry: () => void }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="bg-white border border-black/[0.08] rounded-[4px] p-8 text-center max-w-md mx-auto my-12">
+          <AlertTriangle className="w-8 h-8 text-[#9E3330] mx-auto mb-3" />
+          <h2 className="text-lg font-semibold text-[#111111] mb-2">
+            Unable to display report
+          </h2>
+          <p className="text-sm text-[#686C70] mb-5">
+            Something went wrong while rendering this report. Your data is safely saved.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 mb-4">
+            <button
+              type="button"
+              onClick={() => {
+                this.setState({ hasError: false });
+                this.props.onRetry();
+              }}
+              className="inline-flex items-center gap-1.5 px-4 h-9 rounded-[2px] bg-[#080808] text-white text-[12px] font-medium cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Retry
+            </button>
+            <Link
+              href="/history"
+              className="inline-flex items-center gap-1.5 px-4 h-9 rounded-[2px] border border-black/[0.12] bg-white text-[#111111] text-[12px] font-medium"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back to History
+            </Link>
+          </div>
+          <p className="text-xs text-[#686C70]">
+            Support:{" "}
+            <a href="mailto:saitrishankb9@gmail.com" className="underline text-[#111111]">
+              saitrishankb9@gmail.com
+            </a>
+          </p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export default function ResultsPage({
   params,
@@ -90,28 +147,37 @@ export default function ResultsPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [generatingPDF, setGeneratingPDF] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(""), 3000);
+  };
 
   useEffect(() => {
     const fetchResult = async () => {
       if (!user) return;
+      setLoading(true);
+      setError("");
       try {
         const [res, usageRes] = await Promise.all([
           fetch(`/api/validate/${id}`),
-          fetch(`/api/usage`)
+          fetch(`/api/usage`),
         ]);
 
         if (!res.ok) {
-          setError("Validation not found.");
+          setError("Validation report not found.");
           setLoading(false);
           return;
         }
 
-        const data = await res.json();
-        setValidation(data);
-        
+        const rawData = await res.json();
+        setValidation(normalizeValidationDoc(rawData));
+
         if (usageRes.ok) {
           const usageData = await usageRes.json();
-          setUserPlan(usageData.plan);
+          setUserPlan(usageData.plan || "free");
         }
       } catch {
         setError("Failed to load results. Please try again.");
@@ -121,45 +187,82 @@ export default function ResultsPage({
     };
 
     fetchResult();
-  }, [id, user]);
+  }, [id, user, reloadNonce]);
 
   const handleShare = async () => {
+    const shareUrl = window.location.href;
+    const shareTitle = validation
+      ? `IdeaProbe Report (${validation.result.overallScore}/100)`
+      : "IdeaProbe Validation Report";
+
     try {
-      await navigator.clipboard.writeText(window.location.href);
-      alert("Link copied to clipboard!");
+      if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
+        await navigator.share({ title: shareTitle, url: shareUrl });
+        showToast("Shared successfully");
+        return;
+      }
+      await navigator.clipboard.writeText(shareUrl);
+      showToast("Link copied");
     } catch {
-      // Fallback
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = shareUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("Link copied");
+      } catch {
+        showToast("Could not copy link");
+      }
     }
   };
 
   const handleDownloadPDF = async () => {
     if (userPlan === "free") {
-      alert("PDF Reports are a Pro/Elite feature. Upgrade to download!");
+      showToast("PDF Reports require Pro or Visionary");
       router.push("/pricing");
       return;
     }
-    
+
     setGeneratingPDF(true);
     const element = document.getElementById("report-content");
     if (!element) {
       setGeneratingPDF(false);
       return;
     }
-    
+
     try {
-      // Add a slight delay to ensure fonts/charts are fully rendered
-      await new Promise(resolve => setTimeout(resolve, 500));
-      const canvas = await html2canvas(element, { scale: 2, useCORS: true, backgroundColor: "#000000" });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#EAEAE7",
+      });
       const imgData = canvas.toDataURL("image/png");
       const pdf = new jsPDF("p", "mm", "a4");
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-      
-      pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const imgWidth = pageWidth;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+      let heightLeft = imgHeight;
+      let position = 0;
+      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
+
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+      }
+
       pdf.save(`IdeaProbe-Report-${id}.pdf`);
+      showToast("PDF downloaded");
     } catch (err) {
       console.error("Failed to generate PDF", err);
-      alert("Failed to generate PDF.");
+      showToast("Failed to generate PDF");
     } finally {
       setGeneratingPDF(false);
     }
@@ -167,49 +270,63 @@ export default function ResultsPage({
 
   const handleDownloadCSV = () => {
     if (userPlan === "free") {
-      alert("CSV Export is a Pro/Elite feature. Upgrade to unlock!");
+      showToast("CSV Export requires Pro or Visionary");
       router.push("/pricing");
       return;
     }
     if (!validation) return;
     const r = validation.result;
-    
-    // Compile competitors & risks CSV
-    const csvLines = [];
-    
-    // Section 1: Competitors
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+
+    const csvLines: string[] = [];
+    csvLines.push("IDEAPROBE VALIDATION REPORT");
+    csvLines.push(`Idea,${esc(validation.ideaText)}`);
+    csvLines.push(`Overall Score,${r.overallScore}/100`);
+    csvLines.push(`Analyzed On,${formatDateIN(validation.createdAt)}`);
+    csvLines.push(`Recommendation,${esc(r.recommendation)}`);
+    csvLines.push("");
+
+    csvLines.push("DIMENSION SCORES");
+    csvLines.push("Dimension,Score (/10),Analysis");
+    csvLines.push(`Market Size,${r.marketSize.score},${esc(r.marketSize.analysis)}`);
+    csvLines.push(`Competition,${r.competition.score},${esc(r.competition.analysis)}`);
+    csvLines.push(`Risk Assessment,${r.riskAssessment.score},${esc(r.riskAssessment.biggestRisk)}`);
+    csvLines.push(`Feasibility,${r.feasibility.score},${esc(r.feasibility.analysis)}`);
+    csvLines.push(`Uniqueness,${r.uniqueness.score},${esc(r.uniqueness.analysis)}`);
+    csvLines.push(`Scalability,${r.scalability?.score ?? 5},${esc(r.scalability?.analysis ?? "")}`);
+    csvLines.push("");
+
     csvLines.push("COMPETITORS");
     csvLines.push("Name,URL,Description,Threat Level");
-    r.competition.competitors.forEach(c => {
-      csvLines.push([
-        `"${c.name.replace(/"/g, '""')}"`,
-        `"${c.url.replace(/"/g, '""')}"`,
-        `"${c.description.replace(/"/g, '""')}"`,
-        `"${c.threatLevel}"`
-      ].join(","));
+    r.competition.competitors.forEach((c) => {
+      csvLines.push([esc(c.name), esc(c.url || "General alternative"), esc(c.description), esc(c.threatLevel)].join(","));
     });
-    
+
     csvLines.push("");
     csvLines.push("RISK ASSESSMENT");
     csvLines.push("Name,Severity,Description,Mitigation");
-    r.riskAssessment.risks.forEach(risk => {
-      csvLines.push([
-        `"${risk.name.replace(/"/g, '""')}"`,
-        `"${risk.severity}"`,
-        `"${risk.description.replace(/"/g, '""')}"`,
-        `"${risk.mitigation.replace(/"/g, '""')}"`
-      ].join(","));
+    r.riskAssessment.risks.forEach((risk) => {
+      csvLines.push([esc(risk.name), esc(risk.severity), esc(risk.description), esc(risk.mitigation)].join(","));
     });
 
-    const csvContent = csvLines.join("\n");
+    csvLines.push("");
+    csvLines.push("NEXT STEPS");
+    csvLines.push("Step,Action");
+    r.nextSteps.forEach((step, idx) => {
+      csvLines.push(`${idx + 1},${esc(step)}`);
+    });
+
+    const csvContent = "\uFEFF" + csvLines.join("\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.setAttribute("href", url);
-    link.setAttribute("download", `IdeaProbe-Export-${id}.csv`);
+    link.setAttribute("download", `IdeaProbe-Report-${id}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast("CSV downloaded");
   };
 
   const prepareChartData = () => {
@@ -231,13 +348,24 @@ export default function ResultsPage({
       <div className="min-h-screen px-5 sm:px-8 pt-20 pb-12">
         <div className="max-w-6xl mx-auto">
           {/* Back navigation */}
-          <Link
-            href="/validate"
-            className="inline-flex items-center gap-2 text-sm text-foreground-secondary hover:text-foreground transition-colors mb-6"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            New Validation
-          </Link>
+          <div className="flex items-center justify-between gap-4 mb-6">
+            <Link
+              href="/history"
+              className="inline-flex items-center gap-2 text-sm text-foreground-secondary hover:text-foreground transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to History
+            </Link>
+            {toastMessage && (
+              <div
+                role="status"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[#080808] text-white text-xs font-medium shadow-sm"
+              >
+                <Check className="w-3.5 h-3.5 text-[#7CC9B0]" />
+                {toastMessage}
+              </div>
+            )}
+          </div>
 
           {loading ? (
             <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
@@ -245,17 +373,27 @@ export default function ResultsPage({
               <p className="text-foreground-secondary">Loading results...</p>
             </div>
           ) : error ? (
-            <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
+            <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4 text-center">
               <AlertTriangle className="w-10 h-10 text-danger" />
               <p className="text-foreground-secondary">{error}</p>
-              <Link
-                href="/validate"
-                className="px-6 py-2 rounded-xl gradient-primary text-white font-medium"
-              >
-                Try Again
-              </Link>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setReloadNonce((n) => n + 1)}
+                  className="px-5 py-2 rounded-[2px] bg-[#080808] text-white text-xs font-medium cursor-pointer"
+                >
+                  Retry
+                </button>
+                <Link
+                  href="/history"
+                  className="px-5 py-2 rounded-[2px] border border-black/[0.12] bg-white text-[#111111] text-xs font-medium"
+                >
+                  Back to History
+                </Link>
+              </div>
             </div>
           ) : validation ? (
+            <ReportRenderBoundary onRetry={() => setReloadNonce((n) => n + 1)}>
             <motion.div 
               variants={containerVariants}
               initial="hidden"
@@ -273,12 +411,7 @@ export default function ResultsPage({
                     {validation.ideaText}
                   </p>
                   <p className="text-xs text-foreground-tertiary mt-2">
-                    Analyzed on{" "}
-                    {new Date(validation.createdAt).toLocaleDateString("en-US", {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })}
+                    Analyzed on {formatDateIN(validation.createdAt)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2" data-html2canvas-ignore>
@@ -511,49 +644,61 @@ export default function ResultsPage({
               )}
 
               {/* Competitors */}
-              {(activeTab === "all" || activeTab === "competitors") && validation.result.competition.competitors.length > 0 && (
-                <motion.div variants={itemVariants}>
-                  <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-                    <Swords className="w-5 h-5 text-warning" />
-                    Competitors Found
-                  </h2>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    {validation.result.competition.competitors.map(
-                      (competitor, index) => (
-                        <CompetitorCard
-                          key={index}
-                          name={competitor.name}
-                          url={competitor.url}
-                          description={competitor.description}
-                          threatLevel={competitor.threatLevel}
-                        />
-                      )
-                    )}
+              {(activeTab === "all" || activeTab === "competitors") && (
+                validation.result.competition.competitors.length > 0 ? (
+                  <motion.div variants={itemVariants}>
+                    <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+                      <Swords className="w-5 h-5 text-warning" />
+                      Competitors & Alternatives
+                    </h2>
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      {validation.result.competition.competitors.map(
+                        (competitor, index) => (
+                          <CompetitorCard
+                            key={index}
+                            name={competitor.name}
+                            url={competitor.url}
+                            description={competitor.description}
+                            threatLevel={competitor.threatLevel}
+                          />
+                        )
+                      )}
+                    </div>
+                  </motion.div>
+                ) : (
+                  <div className="bg-white border border-black/[0.08] rounded-[4px] p-6 text-center text-sm text-[#686C70]">
+                    No direct competitors were listed for this report.
                   </div>
-                </motion.div>
+                )
               )}
 
               {/* Risk Assessment */}
-              {(activeTab === "all" || activeTab === "risks") && validation.result.riskAssessment.risks.length > 0 && (
-                <motion.div variants={itemVariants}>
-                  <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-                    <AlertTriangle className="w-5 h-5 text-danger" />
-                    Risk Assessment
-                  </h2>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    {validation.result.riskAssessment.risks.map(
-                      (risk, index) => (
-                        <RiskCard
-                          key={index}
-                          name={risk.name}
-                          severity={risk.severity}
-                          description={risk.description}
-                          mitigation={risk.mitigation}
-                        />
-                      )
-                    )}
+              {(activeTab === "all" || activeTab === "risks") && (
+                validation.result.riskAssessment.risks.length > 0 ? (
+                  <motion.div variants={itemVariants}>
+                    <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+                      <AlertTriangle className="w-5 h-5 text-danger" />
+                      Risk Assessment
+                    </h2>
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      {validation.result.riskAssessment.risks.map(
+                        (risk, index) => (
+                          <RiskCard
+                            key={index}
+                            name={risk.name}
+                            severity={risk.severity}
+                            description={risk.description}
+                            mitigation={risk.mitigation}
+                          />
+                        )
+                      )}
+                    </div>
+                  </motion.div>
+                ) : (
+                  <div className="bg-white border border-black/[0.08] rounded-[4px] p-6 text-center text-sm text-[#686C70]">
+                    No specific risk items were recorded for this report.
                   </div>
-                </motion.div>
+                )
               )}
 
               {/* Recommendation */}
@@ -678,13 +823,14 @@ export default function ResultsPage({
               <motion.div variants={itemVariants} className="text-center pt-4 pb-8" data-html2canvas-ignore>
                 <Link
                   href="/validate"
-                  className="inline-flex items-center gap-2 px-8 py-3 rounded-xl gradient-primary text-white font-semibold transition-all duration-300 hover:shadow-[0_0_20px_rgba(19,106,183,0.3)] hover:scale-[1.02]"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-[12px] font-medium transition-colors"
                 >
-                  <RadarIcon className="w-5 h-5" />
+                  <RadarIcon className="w-4 h-4" />
                   Validate Another Idea
                 </Link>
               </motion.div>
             </motion.div>
+            </ReportRenderBoundary>
           ) : null}
         </div>
       </div>

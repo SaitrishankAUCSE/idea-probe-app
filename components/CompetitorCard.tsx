@@ -38,6 +38,7 @@
 import { ExternalLink } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import { cn } from "@/lib/utils";
+import { normalizeLevel, sanitizeCompetitorUrl } from "@/lib/normalize-validation";
 
 /* ── Props ─────────────────────────────────── */
 
@@ -89,7 +90,9 @@ export function CompetitorCard({
   description,
   threatLevel,
 }: CompetitorCardProps) {
-  const config = threatConfig[threatLevel];
+  const safeLevel = normalizeLevel(threatLevel);
+  const config = threatConfig[safeLevel];
+  const safeUrl = sanitizeCompetitorUrl(url);
 
   return (
     <div
@@ -119,24 +122,22 @@ export function CompetitorCard({
         </Badge>
       </div>
 
-      {/* ── URL Link ──
-       * Opens in a new tab with `target="_blank"`.
-       * `rel="noopener noreferrer"` prevents the new page from
-       * accessing window.opener (security best practice).
-       */}
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-primary-light transition-colors focus-ring mb-3"
-      >
-        {/*
-         * Truncate long URLs to prevent layout breakage.
-         * `max-w-[200px]` + `truncate` handles this gracefully.
-         */}
-        <span className="truncate max-w-[200px]">{url}</span>
-        <ExternalLink className="h-3 w-3 flex-shrink-0" />
-      </a>
+      {/* ── URL Link or General Alternative Label ── */}
+      {safeUrl ? (
+        <a
+          href={safeUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-primary-light transition-colors focus-ring mb-3"
+        >
+          <span className="truncate max-w-[220px]">{safeUrl}</span>
+          <ExternalLink className="h-3 w-3 flex-shrink-0" />
+        </a>
+      ) : (
+        <span className="inline-block text-[11px] font-mono uppercase tracking-wider text-foreground-tertiary mb-3">
+          General alternative · No direct link
+        </span>
+      )}
 
       {/* ── Description ── */}
       <p className="text-sm text-foreground-secondary leading-relaxed">

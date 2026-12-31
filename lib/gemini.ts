@@ -39,7 +39,7 @@ export async function validateIdea(ideaDescription: string, plan: "free" | "pro"
         type: Type.OBJECT,
         properties: {
           score: { type: Type.INTEGER, description: "0-10. Base on real data: 8-10 = TAM > $10B, 5-7 = $1-10B, 2-4 = $100M-1B, 0-1 = <$100M." },
-          analysis: { type: Type.STRING, description: "3-5 sentences. MUST include estimated TAM, SAM, and SOM figures with sources. Mention growth rate (CAGR) if available. Reference specific market research reports or industry data found via web search. Example: 'The global online education market was valued at $185B in 2024 (Grand View Research) with a projected CAGR of 13.6%...'" }
+          analysis: { type: Type.STRING, description: "3-5 sentences. Include realistic TAM, SAM, and SOM figures tailored to the idea's actual geography and segment (do NOT inflate a local/city idea to a multi-billion global TAM). Show the bottom-up calculation or cite a known industry source with year." }
         },
         required: ["score", "analysis"]
       },
@@ -53,7 +53,7 @@ export async function validateIdea(ideaDescription: string, plan: "free" | "pro"
               type: Type.OBJECT,
               properties: {
                 name: { type: Type.STRING, description: "Exact company/product name found via web search" },
-                url: { type: Type.STRING, description: "Real working URL of the competitor's website. Must be a valid URL you found via search. Use https://example.com only if no URL was found." },
+                url: { type: Type.STRING, description: "Real working URL of the competitor's website. Leave as empty string \"\" if no verified URL is known. NEVER output example.com or placeholder URLs." },
                 description: { type: Type.STRING, description: "2-3 sentences: what they do, their funding/revenue if known, their key differentiator, and how they overlap with this idea." },
                 threatLevel: { type: Type.STRING, description: "Must be 'high', 'medium', or 'low'. High = directly competes with same value prop and has strong traction. Medium = overlaps partially. Low = adjacent/tangential." }
               },
@@ -199,7 +199,9 @@ Your sole purpose is to strip away founder bias and provide a brutally honest, e
 
 ## OUTPUT QUALITY STANDARDS:
 - **Professionalism**: Write in a crisp, authoritative, direct tone (like a partner memo at a top venture capital firm). Avoid fluff, jargon, or generic praise.
-- **Accuracy**: Every statistic, market size, and competitor MUST be grounded in reality. Cite your sources directly in the text (e.g., "per Gartner's 2024 report...").
+- **Accuracy**: Every statistic, market size, and competitor MUST be grounded in reality. If citing a market figure, show the bottom-up calculation or cite a known report with year. Keep market size realistic for the idea's target city, country, and niche.
+- **Safety & Practicality**: Never suggest privacy-invasive hardware or tactics (such as audio/video recording in sensitive spaces like restrooms). Keep all recommendations practical, ethical, and actionable.
+- **No Fake Links**: Never invent URLs or use example.com. If a competitor is a general category/alternative without a single website, set url to "".
 - **Critical Thinking**: Do not just list competitors; explain *why* they are formidable or vulnerable. Do not just list risks; explain the systemic failure mode this startup will likely face.
 - **Depth**: Each text field must contain 4-6 dense, highly specific sentences. Generalities like "The market is growing fast" are unacceptable. Instead use "The market is expanding at a 14% CAGR, driven by regulatory shifts, but value is accruing primarily to infrastructure layers rather than application layers."
 - **Actionable Pivot**: If the idea is weak, your pivot suggestions must be specific, identifying a wedge strategy or a niche beachhead market.

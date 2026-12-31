@@ -13,9 +13,8 @@ export async function GET(req: NextRequest) {
     const userEmail = (decoded.email || "").toLowerCase();
     const isVip = isVipEmail(userEmail);
 
-    // VIP fast path — always return visionary regardless of profile state
+    // VIP fast path — always return visionary with real today's count
     if (isVip) {
-      // Auto-provision VIP profile if missing or has wrong plan
       const profile = await getUserProfile(userId);
       if (!profile || profile.plan !== "visionary") {
         await updateUserProfile(userId, {
@@ -24,9 +23,12 @@ export async function GET(req: NextRequest) {
           displayName: decoded.name || "VIP User",
         });
       }
+      const today = new Date().toISOString().split("T")[0];
+      const isNewDay = profile?.lastValidationDate !== today;
+      const currentUsage = isNewDay ? 0 : (profile?.validationsToday || 0);
       return NextResponse.json({
         plan: "visionary",
-        used: 0,
+        used: currentUsage,
         limit: "Unlimited",
       });
     }

@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     template: "%s | IdeaProbe", // Pages can set title: "Pricing" → "Pricing | IdeaProbe"
   },
   description:
-    "AI-powered startup idea validator. Get competitors, market analysis, and risk assessment in 30 seconds. The brutally honest co-founder you never had.",
+    "AI-powered startup idea validator. Get competitors, market sizing, and risk assessment before you build.",
   keywords: [
     "startup validation",
     "idea validator",
@@ -71,8 +71,8 @@ export const metadata: Metadata = {
   openGraph: {
     title: "IdeaProbe — Validate Before You Build",
     description:
-      "AI-powered startup idea validator. Get competitors, market analysis, and risk assessment in 30 seconds.",
-    url: "https://ideaprobe.io",
+      "AI-powered startup idea validator. Get competitors, market sizing, and risk assessment before you build.",
+    url: "https://idea-probe-app.vercel.app",
     siteName: "IdeaProbe",
     type: "website",
   },
@@ -80,7 +80,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "IdeaProbe — Validate Before You Build",
     description:
-      "AI-powered startup idea validator. The brutally honest co-founder you never had.",
+      "AI-powered startup idea validator. Get competitors, market sizing, and risk assessment before you build.",
   },
 };
 

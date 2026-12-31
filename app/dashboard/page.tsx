@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { AuthGuard } from "@/components/AuthGuard";
+import { formatDateIN } from "@/lib/normalize-validation";
 import type { ValidationDoc } from "@/types";
 import {
   ArrowRight,
@@ -398,7 +399,7 @@ export default function DashboardPage() {
             </div>
           ) : (
             <>
-              {/* PlasmaOne Debit Card + 4 Hairline Stat Cells */}
+              {/* Membership Card + 4 Hairline Stat Cells */}
               <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
                 <div className="md:col-span-5 flex flex-col items-center md:items-start">
                   <DashboardCard
@@ -427,7 +428,7 @@ export default function DashboardPage() {
                 </dl>
               </div>
 
-              {/* PlasmaOne-style Quick Validate Bar */}
+              {/* Quick Validate Bar */}
               <form
                 onSubmit={handleQuickValidate}
                 className="border-t border-b border-black/[0.08] py-6 space-y-2.5"
@@ -494,18 +495,45 @@ export default function DashboardPage() {
                     </button>
                   </div>
                   <div className="grid sm:grid-cols-2 gap-4">
-                    {comparedItems.map((item) => (
-                      <div key={item.id} className="p-4 bg-[#EAEAE7]/50 border border-black/[0.08] rounded-[2px] space-y-2">
-                        <p className="text-[12px] text-[#111111] line-clamp-2">{item.ideaText}</p>
-                        <p className="text-[26px] font-normal tabular-nums">{item.result?.overallScore}/100</p>
-                        <div className="h-1.5 bg-black/[0.08]">
-                          <div
-                            className="h-full bg-[#080808]"
-                            style={{ width: `${item.result?.overallScore || 0}%` }}
-                          />
+                    {comparedItems.map((item) => {
+                      const score = item.result?.overallScore ?? 0;
+                      const verdict =
+                        score >= 70 ? "Strong Go" : score >= 45 ? "Pivot Recommended" : "High Risk · Rethink";
+                      return (
+                        <div key={item.id} className="p-4 bg-[#EAEAE7]/50 border border-black/[0.08] rounded-[2px] space-y-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-[12px] font-medium text-[#111111] line-clamp-2">{item.ideaText}</p>
+                            <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-[2px] bg-white border border-black/[0.1] shrink-0">
+                              {verdict}
+                            </span>
+                          </div>
+                          <div className="flex items-baseline justify-between">
+                            <p className="text-[26px] font-normal tabular-nums">{score}/100</p>
+                            <span className="text-[11px] text-[#686C70]">{formatDateIN(item.createdAt)}</span>
+                          </div>
+                          <div className="h-1.5 bg-black/[0.08]">
+                            <div className="h-full bg-[#080808]" style={{ width: `${score}%` }} />
+                          </div>
+                          <div className="grid grid-cols-3 gap-2 pt-1 text-[11px]">
+                            <div className="bg-white border border-black/[0.06] p-2 rounded-[2px]">
+                              <span className="text-[#767E85] block">Market</span>
+                              <span className="font-semibold">{item.result?.marketSize?.score ?? 0}/10</span>
+                            </div>
+                            <div className="bg-white border border-black/[0.06] p-2 rounded-[2px]">
+                              <span className="text-[#767E85] block">Risk</span>
+                              <span className="font-semibold">{item.result?.riskAssessment?.score ?? 0}/10</span>
+                            </div>
+                            <div className="bg-white border border-black/[0.06] p-2 rounded-[2px]">
+                              <span className="text-[#767E85] block">Feasible</span>
+                              <span className="font-semibold">{item.result?.feasibility?.score ?? 0}/10</span>
+                            </div>
+                          </div>
+                          <p className="text-[11px] text-[#686C70] line-clamp-3 leading-relaxed">
+                            {item.result?.recommendation || "No recommendation recorded."}
+                          </p>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -570,7 +598,7 @@ export default function DashboardPage() {
                           {v.ideaText}
                         </Link>
                         <span className="text-[11px] text-[#767E85] hidden sm:inline">
-                          {new Date(v.createdAt).toLocaleDateString()}
+                          {formatDateIN(v.createdAt)}
                         </span>
                         <span className="text-[13px] font-medium tabular-nums">
                           {v.result?.overallScore ?? 0}/100

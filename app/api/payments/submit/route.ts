@@ -1,15 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase-admin";
+import { getPlanConfig, UPI_ID } from "@/lib/plans";
 
 const VALID_PLANS = ["pro", "visionary"] as const;
 type PaidPlan = (typeof VALID_PLANS)[number];
-
-function getPlanAmount(plan: PaidPlan, annual: boolean): number {
-  if (plan === "visionary") {
-    return annual ? 1599 : 1999;
-  }
-  return annual ? 399 * 12 : 499;
-}
 
 export async function POST(req: NextRequest) {
   try {
@@ -25,7 +19,6 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const plan = body.plan as string;
-    const annual = body.annual === true;
     const utr = typeof body.utr === "string" ? body.utr.trim().slice(0, 64) : "";
     const screenshot = typeof body.screenshot === "string" ? body.screenshot : "";
 
@@ -47,17 +40,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const amount = getPlanAmount(plan as PaidPlan, annual);
+    const planConfig = getPlanConfig(plan);
 
     const docRef = await adminDb.collection("paymentRequests").add({
       userId,
       userEmail,
       userName,
-      plan,
-      annual,
-      amount,
+      plan: planConfig.id,
+      annual: false,
+      amount: planConfig.priceInr,
       currency: "INR",
-      upiId: "trishank@superyes",
+      upiId: UPI_ID,
       utr,
       screenshot,
       status: "pending",

@@ -47,6 +47,7 @@ export default function HistoryPage() {
   const [validations, setValidations] = useState<ValidationDoc[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortOrder, setSortOrder] = useState<"newest" | "score-desc" | "score-asc">("newest");
 
   useEffect(() => {
     const fetchHistory = async () => {
@@ -66,10 +67,23 @@ export default function HistoryPage() {
     fetchHistory();
   }, [user]);
 
-  /* Filter validations by search query */
-  const filtered = validations.filter((v) =>
-    v.ideaText.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const formatHistoryDate = (val: string) => {
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return "—";
+    return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+  };
+
+  /* Filter & deterministically sort validations */
+  const filtered = [...validations]
+    .filter((v) => v.ideaText.toLowerCase().includes(searchQuery.toLowerCase()))
+    .sort((a, b) => {
+      const scoreDiff = (b.result?.overallScore ?? 0) - (a.result?.overallScore ?? 0);
+      if (sortOrder === "score-desc" && scoreDiff !== 0) return scoreDiff;
+      if (sortOrder === "score-asc" && scoreDiff !== 0) return -scoreDiff;
+      const timeDiff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      if (timeDiff !== 0) return timeDiff;
+      return a.id.localeCompare(b.id);
+    });
 
   return (
     <AuthGuard>
@@ -120,19 +134,31 @@ export default function HistoryPage() {
             </div>
           ) : (
             <>
-              {/* Search bar */}
-              {validations.length > 3 && (
-                <div className="relative mb-6">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-tertiary" />
-                  <input
-                    type="text"
-                    placeholder="Search your validations..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-11 pr-4 py-3 rounded-xl bg-background-secondary border border-border text-foreground placeholder:text-foreground-tertiary focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-all"
-                  />
-                </div>
-              )}
+              {/* Search & Sort bar */}
+              <div className="flex flex-col sm:flex-row gap-3 mb-6">
+                {validations.length > 0 && (
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-tertiary" />
+                    <input
+                      type="text"
+                      placeholder="Search your validations..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full pl-10 pr-4 h-10 rounded-[2px] bg-white border border-black/[0.1] text-sm text-[#111111] placeholder:text-[#767E85] focus:outline-none focus:border-[#080808]"
+                    />
+                  </div>
+                )}
+                <select
+                  aria-label="Sort validations"
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(e.target.value as typeof sortOrder)}
+                  className="h-10 px-3 rounded-[2px] bg-white border border-black/[0.1] text-xs font-medium text-[#111111] focus:outline-none focus:border-[#080808] cursor-pointer"
+                >
+                  <option value="newest">Newest first</option>
+                  <option value="score-desc">Highest score</option>
+                  <option value="score-asc">Lowest score</option>
+                </select>
+              </div>
 
               {/* Validation list */}
               <div className="space-y-4">
@@ -166,13 +192,7 @@ export default function HistoryPage() {
                         </p>
                         <div className="flex items-center gap-4 mt-2 text-xs text-foreground-tertiary">
                           <span>
-                            {new Date(
-                              validation.createdAt
-                            ).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
+                            {formatHistoryDate(validation.createdAt)}
                           </span>
                           <span className="flex items-center gap-1">
                             <TrendingUp className="w-3 h-3" />

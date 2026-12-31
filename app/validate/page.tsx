@@ -70,6 +70,7 @@ function ValidateContent() {
   const [isValidating, setIsValidating] = useState(false);
   const [error, setError] = useState("");
   const [currentTip, setCurrentTip] = useState(0);
+  const [usageLoaded, setUsageLoaded] = useState(false);
   const [usageInfo, setUsageInfo] = useState({
     plan: "free" as "free" | "pro" | "elite" | "visionary",
     used: 0,
@@ -114,6 +115,8 @@ function ValidateContent() {
         }
       } catch {
         // Silently fail — usage display is nice-to-have
+      } finally {
+        setUsageLoaded(true);
       }
     };
     fetchUsage();
@@ -152,9 +155,9 @@ function ValidateContent() {
         const data = await response.json();
         if (response.status === 403) {
           if (usageInfo.plan === "pro") {
-            setError("You've reached your Pro limit of 50 validations per day. Upgrade to Visionary for unlimited access.");
+            setError("You've reached your Pro limit of 10 validations per day. Upgrade to Visionary for unlimited access.");
           } else {
-            setError("You've reached your Free limit of 3 validations per day. Upgrade to Pro for 50 per day, or Visionary for unlimited.");
+            setError("You've reached your Free limit of 3 validations per day. Upgrade to Pro for 10 per day, or Visionary for unlimited.");
           }
         } else {
           setError(data.error || "Something went wrong. Please try again.");
@@ -263,9 +266,11 @@ function ValidateContent() {
             {/* Usage counter */}
             <div className="flex items-center justify-between mb-4">
               <div className="text-[11px] font-mono text-[#686C70] tabular-nums">
-                {usageInfo.plan === "visionary" || usageInfo.plan === "elite" ? (
+                {!usageLoaded ? (
+                  <span className="inline-block h-6 w-40 rounded-[2px] bg-[#EAEAE7] animate-pulse" />
+                ) : usageInfo.plan === "visionary" || usageInfo.plan === "elite" ? (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#EAEAE7]/70 border border-black/[0.1] text-[#111111]">
-                    Unlimited validations
+                    Visionary · Unlimited ({usageInfo.used} used today)
                   </span>
                 ) : usageInfo.plan === "pro" ? (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#EAEAE7]/70 border border-black/[0.1] text-[#111111]">
@@ -282,7 +287,7 @@ function ValidateContent() {
                     >
                       {usageInfo.used}
                     </span>
-                    /{usageInfo.limit} free validations used
+                    /{usageInfo.limit} free validations used today
                   </span>
                 )}
               </div>

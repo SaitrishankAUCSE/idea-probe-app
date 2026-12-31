@@ -10,7 +10,9 @@ import {
   ShieldAlert,
   Clock,
   RefreshCw,
+  ImageOff,
 } from "lucide-react";
+import { formatDateIN } from "@/lib/normalize-validation";
 
 interface AdminPaymentRequest {
   id: string;
@@ -40,6 +42,7 @@ function AdminPaymentsContent() {
   const [filter, setFilter] = useState<StatusFilter>("pending");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
 
   const fetchRequests = useCallback(async () => {
     setLoading(true);
@@ -219,25 +222,35 @@ function AdminPaymentsContent() {
                 key={req.id}
                 className="bg-white border border-black/[0.08] rounded-[4px] p-5 flex flex-col md:flex-row gap-6"
               >
-                <button
-                  type="button"
-                  onClick={() => setPreviewImage(req.screenshot)}
-                  className="w-full md:w-44 h-44 rounded-[2px] overflow-hidden border border-black/[0.1] bg-[#EAEAE7] flex-shrink-0 hover:opacity-90 transition-opacity cursor-zoom-in"
-                  title="Click to enlarge screenshot"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={req.screenshot}
-                    alt={`Payment proof from ${req.userEmail}`}
-                    className="w-full h-full object-cover"
-                  />
-                </button>
+                {req.screenshot && req.screenshot.startsWith("data:image/") && !brokenImages[req.id] ? (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewImage(req.screenshot)}
+                    className="w-full md:w-44 h-44 rounded-[2px] overflow-hidden border border-black/[0.1] bg-[#EAEAE7] flex-shrink-0 hover:opacity-90 transition-opacity cursor-zoom-in"
+                    title="Click to enlarge screenshot"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={req.screenshot}
+                      alt={`Payment proof from ${req.userEmail}`}
+                      onError={() => setBrokenImages((prev) => ({ ...prev, [req.id]: true }))}
+                      className="w-full h-full object-contain bg-white"
+                    />
+                  </button>
+                ) : (
+                  <div className="w-full md:w-44 h-44 rounded-[2px] border border-[#9E3330]/25 bg-[#9E3330]/[0.04] flex flex-col items-center justify-center p-4 text-center flex-shrink-0">
+                    <ImageOff className="w-6 h-6 text-[#9E3330] mb-2" />
+                    <p className="text-[11px] font-medium text-[#9E3330]">
+                      Screenshot missing or unreadable
+                    </p>
+                  </div>
+                )}
 
                 <div className="flex-1 flex flex-col justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                       <h2 className="text-[18px] font-medium capitalize">
-                        {req.plan} Plan{req.annual ? " (Annual)" : ""} — ₹
+                        {req.plan} Lifetime Plan — ₹
                         {Number(req.amount).toLocaleString("en-IN")}
                       </h2>
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[2px] bg-[#EAEAE7]/70 border border-black/[0.12] text-[11px] font-medium capitalize text-[#111111]">
@@ -256,12 +269,12 @@ function AdminPaymentsContent() {
                       <strong>{req.userName}</strong> ({req.userEmail})
                     </p>
                     <p className="text-[12px] text-[#686C70] mt-1">
-                      Submitted: {new Date(req.createdAt).toLocaleString()}
+                      Submitted: {formatDateIN(req.createdAt)}
                       {req.utr ? ` · UTR: ${req.utr}` : " · No UTR provided"}
                     </p>
                     {req.reviewedAt && (
                       <p className="text-[11px] text-[#767E85] mt-1">
-                        Reviewed: {new Date(req.reviewedAt).toLocaleString()} by{" "}
+                        Reviewed: {formatDateIN(req.reviewedAt)} by{" "}
                         {req.reviewedBy}
                       </p>
                     )}

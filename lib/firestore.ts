@@ -1,5 +1,6 @@
 import { adminDb } from "./firebase-admin";
 import type { UserProfile, ValidationResult, ValidationDoc } from "@/types";
+import { normalizeValidationDoc, normalizeValidationResult } from "./normalize-validation";
 
 /** VIP accounts that always get Visionary-tier access regardless of Firestore plan */
 const VIP_EMAILS = [
@@ -47,11 +48,12 @@ export async function saveValidation(
   result: ValidationResult
 ): Promise<string> {
   const validationsRef = adminDb.collection("users").doc(userId).collection("validations");
-  
+  const safeResult = normalizeValidationResult(result);
+
   const docRef = await validationsRef.add({
     userId,
     ideaText,
-    result,
+    result: safeResult,
     createdAt: new Date().toISOString(), // Use ISO string for easier sorting in client
     status: "completed",
   });
@@ -66,10 +68,12 @@ export async function getValidations(userId: string): Promise<ValidationDoc[]> {
   const validations: ValidationDoc[] = [];
   
   querySnapshot.forEach((doc) => {
-    validations.push({
-      id: doc.id,
-      ...doc.data(),
-    } as ValidationDoc);
+    validations.push(
+      normalizeValidationDoc({
+        id: doc.id,
+        ...doc.data(),
+      })
+    );
   });
   
   return validations;
@@ -83,10 +87,10 @@ export async function getValidation(
   const docSnap = await docRef.get();
   
   if (docSnap.exists) {
-    return {
+    return normalizeValidationDoc({
       id: docSnap.id,
       ...docSnap.data(),
-    } as ValidationDoc;
+    });
   }
   return null;
 }

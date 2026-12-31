@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { Mail, Loader2, CheckCircle, ArrowLeft } from "lucide-react";
-import { IdeaProbeLogo } from "@/components/IdeaProbeLogo";
 
 export default function ForgotPasswordPage() {
   const { resetPassword } = useAuth();
@@ -41,14 +40,10 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#EAEAE7] text-[#111111] flex items-center justify-center px-4 pt-20 pb-12">
+    <div className="min-h-screen bg-[#EAEAE7] text-[#111111] flex items-center justify-center px-4 pt-16 pb-8">
       <div className="w-full max-w-md">
         {/* Header */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2.5 mb-6">
-            <IdeaProbeLogo className="w-6 h-6" />
-            <span className="text-xl font-bold tracking-tight text-[#111111]">IdeaProbe</span>
-          </Link>
+        <div className="text-center mb-6">
           <h1 className="text-2xl font-bold">Reset your password</h1>
           <p className="text-[#686C70] mt-1 text-sm">
             Enter your email and we&apos;ll send you a reset link
@@ -92,7 +87,7 @@ export default function ForgotPasswordPage() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
+                    placeholder="founder@company.com"
                     required
                     className="w-full pl-10 pr-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-foreground-tertiary focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-all"
                   />

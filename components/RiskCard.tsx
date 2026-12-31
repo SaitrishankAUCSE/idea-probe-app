@@ -38,6 +38,7 @@
 import { AlertTriangle, Lightbulb } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import { cn } from "@/lib/utils";
+import { normalizeLevel } from "@/lib/normalize-validation";
 
 /* ── Props ─────────────────────────────────── */
 
@@ -83,7 +84,8 @@ export function RiskCard({
   description,
   mitigation,
 }: RiskCardProps) {
-  const config = severityConfig[severity];
+  const safeSeverity = normalizeLevel(severity);
+  const config = severityConfig[safeSeverity];
 
   return (
     <div
@@ -107,7 +109,7 @@ export function RiskCard({
            * Colored red (text-danger) to reinforce urgency.
            * For medium/low, the left border + badge are sufficient.
            */}
-          {severity === "high" && (
+          {safeSeverity === "high" && (
             <AlertTriangle className="h-4 w-4 text-danger flex-shrink-0" />
           )}
           <h3 className="text-base font-semibold text-foreground">

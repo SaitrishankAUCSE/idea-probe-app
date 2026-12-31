@@ -15,7 +15,10 @@ import {
   LayoutDashboard,
   ChevronRight,
   Sparkles,
+  Settings,
+  Mail,
 } from "lucide-react";
+import { SUPPORT_EMAIL } from "@/lib/plans";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { deleteUser } from "firebase/auth";
@@ -31,7 +34,8 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/validate", label: "Validate Idea", icon: Radar },
   { href: "/history", label: "History", icon: History },
-  { href: "/pricing", label: "Plans & Pricing", icon: CreditCard },
+  { href: "/billing", label: "Billing & Plan", icon: CreditCard },
+  { href: "/settings", label: "Profile & Settings", icon: Settings },
 ];
 
 const planConfig: Record<string, { label: string; color: string; bg: string }> = {
@@ -162,6 +166,13 @@ export function SidePanel({ isOpen, onClose, userPlan = "free" }: SidePanelProps
 
             {/* Bottom Actions */}
             <div className="p-4 border-t border-border space-y-2">
+              <a
+                href={`mailto:${SUPPORT_EMAIL}`}
+                className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-foreground-secondary hover:text-foreground hover:bg-foreground/5 transition-colors"
+              >
+                <Mail className="w-4 h-4" />
+                Support
+              </a>
               <button
                 onClick={handleSignOut}
                 className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-foreground-secondary hover:text-foreground hover:bg-foreground/5 transition-colors"

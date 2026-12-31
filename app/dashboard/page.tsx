@@ -354,7 +354,7 @@ export default function DashboardPage() {
             "radial-gradient(75% 45% at 50% 0%, rgba(255, 255, 255, 0.42) 0%, rgba(234, 234, 231, 0) 70%)",
         }}
       >
-        <div className="max-w-[920px] mx-auto space-y-10">
+        <div className="max-w-6xl mx-auto space-y-10">
           {/* Top Bar */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-black/[0.08]">
             <div>

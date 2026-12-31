@@ -238,41 +238,35 @@ function ValidateContent() {
       {/* Loading screen overlay — shows premium animation while AI analyzes */}
       <AILoadingAnimation isVisible={isValidating} />
 
-      <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-        {/* Background decorations */}
-        <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-          <div className="absolute top-1/4 right-1/3 w-[500px] h-[500px] rounded-full bg-primary/5 blur-[120px]" />
-          <div className="absolute bottom-1/4 left-1/4 w-[400px] h-[400px] rounded-full bg-accent/5 blur-[120px]" />
-        </div>
-
-        <div className="w-full max-w-2xl mx-auto">
+      <div className="min-h-screen px-4 sm:px-8 pt-20 pb-10">
+        <div className="w-full max-w-3xl mx-auto">
           {/* Header */}
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl gradient-primary mb-4">
-              <Radar className="w-8 h-8 text-white" />
+          <div className="text-center mb-6">
+            <div className="inline-flex items-center justify-center w-11 h-11 rounded-[4px] gradient-primary mb-3">
+              <Radar className="w-5 h-5 text-white" />
             </div>
-            <h1 className="text-3xl sm:text-4xl font-bold mb-2">
+            <h1 className="text-2xl sm:text-3xl font-normal tracking-[-0.03em] mb-1.5">
               Validate Your Idea
             </h1>
-            <p className="text-foreground-secondary">
+            <p className="text-foreground-secondary text-sm">
               Describe your startup idea below. Be as specific as possible for
               better results.
             </p>
           </div>
 
           {/* Main card */}
-          <div className="glass rounded-2xl p-6 sm:p-8">
+          <div className="glass rounded-[4px] p-5 sm:p-7">
             {/* Usage counter */}
             <div className="flex items-center justify-between mb-4">
-              <div className="absolute top-4 right-4 text-sm font-medium">
+              <div className="text-xs font-medium">
                 {usageInfo.plan === "visionary" || usageInfo.plan === "elite" ? (
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/20 border border-primary/30 text-primary-light">
-                    <CheckCircle2 className="w-4 h-4" />
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[2px] bg-[#E6F6F0] border border-[#9EDCC7] text-[#206B53]">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Unlimited Validations</span>
                   </div>
                 ) : usageInfo.plan === "pro" ? (
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/20 border border-primary/30 text-primary-light">
-                    <CheckCircle2 className="w-4 h-4" />
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[2px] bg-[#E6F6F0] border border-[#9EDCC7] text-[#206B53]">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Pro: {usageInfo.used}/{usageInfo.limit} used today</span>
                   </div>
                 ) : (

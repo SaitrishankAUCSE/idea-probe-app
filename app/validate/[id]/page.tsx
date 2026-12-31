@@ -205,8 +205,8 @@ export default function ResultsPage({
 
   return (
     <AuthGuard>
-      <div className="min-h-[80vh] px-4 py-8 sm:py-12">
-        <div className="max-w-4xl mx-auto">
+      <div className="min-h-screen px-5 sm:px-8 pt-20 pb-12">
+        <div className="max-w-6xl mx-auto">
           {/* Back navigation */}
           <Link
             href="/validate"

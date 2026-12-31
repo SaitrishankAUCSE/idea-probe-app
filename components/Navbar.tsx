@@ -86,7 +86,7 @@ export function Navbar() {
             : "bg-[#EAEAE7]/90"
         )}
       >
-        <nav className="mx-auto flex h-14 max-w-[920px] items-center justify-between px-5 sm:px-8">
+        <nav className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-8">
           <Link href="/" className="flex items-center gap-1.5 group focus-ring text-[18px] tracking-[-0.025em] leading-none">
             <IdeaProbeLogo className="w-[18px] h-[18px] shrink-0" />
             <span>

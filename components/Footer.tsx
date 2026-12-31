@@ -16,7 +16,7 @@ export function Footer() {
 
   return (
     <footer className="bg-[#EAEAE7] border-t border-black/[0.08] mt-auto">
-      <div className="mx-auto max-w-[920px] px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#686C70]">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#686C70]">
         <span className="text-[#111111] tracking-[-0.02em]">
           Idea<span className="text-[#767E85]">Probe</span> · © {new Date().getFullYear()}
         </span>

@@ -317,15 +317,16 @@ export default function ResultsPage({
               <div className="space-y-4" data-html2canvas-ignore>
                 <div className="bg-white border border-black/[0.08] rounded-[4px] p-4 flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <span
-                      className={`px-3 py-1 rounded-[2px] text-[11px] font-medium uppercase tracking-wider ${
-                        validation.result.overallScore >= 70
-                          ? "bg-[#E6F6F0] text-[#206B53]"
-                          : validation.result.overallScore >= 45
-                          ? "bg-amber-100 text-amber-800"
-                          : "bg-[#9E3330]/10 text-[#9E3330]"
-                      }`}
-                    >
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-[2px] bg-[#EAEAE7]/70 border border-black/[0.12] text-[11px] font-medium uppercase tracking-wider text-[#111111]">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          validation.result.overallScore >= 70
+                            ? "bg-[#16A34A]"
+                            : validation.result.overallScore >= 45
+                            ? "bg-[#D97706]"
+                            : "bg-[#DC2626]"
+                        }`}
+                      />
                       {validation.result.overallScore >= 70
                         ? "Strong Go"
                         : validation.result.overallScore >= 45
@@ -647,10 +648,10 @@ export default function ResultsPage({
                           <button
                             type="button"
                             onClick={() => toggleStep(index)}
-                            className={`w-full text-left flex items-start gap-3 p-3 rounded-[4px] border transition-colors cursor-pointer ${
+                            className={`w-full text-left flex items-start gap-3 p-3 rounded-[2px] border transition-colors cursor-pointer ${
                               done
-                                ? "bg-[#E6F6F0]/60 border-[#9EDCC7] text-[#206B53]"
-                                : "bg-[#EAEAE7]/40 border-black/[0.08] hover:border-black/25 text-foreground"
+                                ? "bg-[#EAEAE7]/60 border-black/[0.15] text-[#111111]"
+                                : "bg-white border-black/[0.08] hover:border-black/25 text-[#111111]"
                             }`}
                           >
                             <span

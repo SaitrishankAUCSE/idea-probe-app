@@ -401,10 +401,10 @@ function ValidateContent() {
                 ].map((sig) => (
                   <span
                     key={sig.label}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] border transition-colors ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[2px] border transition-colors ${
                       sig.ok
-                        ? "bg-[#E6F6F0] border-[#9EDCC7] text-[#206B53]"
-                        : "bg-white border-black/[0.08] text-[#767E85]"
+                        ? "bg-[#080808] border-[#080808] text-white"
+                        : "bg-white border-black/[0.1] text-[#686C70]"
                     }`}
                   >
                     <span>{sig.ok ? "✓" : "·"}</span>

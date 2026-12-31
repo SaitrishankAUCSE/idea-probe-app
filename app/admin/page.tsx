@@ -240,21 +240,13 @@ function AdminPaymentsContent() {
                         {req.plan} Plan{req.annual ? " (Annual)" : ""} — ₹
                         {Number(req.amount).toLocaleString("en-IN")}
                       </h2>
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[2px] text-[11px] font-medium capitalize ${
-                          req.status === "approved"
-                            ? "bg-[#E6F6F0] text-[#206B53]"
-                            : req.status === "rejected"
-                            ? "bg-[#9E3330]/10 text-[#9E3330]"
-                            : "bg-amber-100 text-amber-800"
-                        }`}
-                      >
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[2px] bg-[#EAEAE7]/70 border border-black/[0.12] text-[11px] font-medium capitalize text-[#111111]">
                         {req.status === "approved" ? (
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A]" />
                         ) : req.status === "rejected" ? (
-                          <XCircle className="w-3.5 h-3.5" />
+                          <XCircle className="w-3.5 h-3.5 text-[#DC2626]" />
                         ) : (
-                          <Clock className="w-3.5 h-3.5" />
+                          <Clock className="w-3.5 h-3.5 text-[#D97706]" />
                         )}
                         {req.status}
                       </span>

@@ -149,13 +149,16 @@ export default function PricingPage() {
     fetchAccountBilling();
   }, [fetchAccountBilling]);
 
+  const isResolving =
+    authLoading || (Boolean(user) && (planLoading || currentPlan === null));
+
   const handleSelectPlan = (plan: PlanConfig) => {
+    if (isResolving) return;
     if (!user) {
       router.push("/signup");
       return;
     }
     if (plan.id === "free") {
-      router.push("/dashboard");
       return;
     }
     if (currentPlan && PLAN_RANK[currentPlan] >= PLAN_RANK[plan.id]) {
@@ -319,7 +322,7 @@ export default function PricingPage() {
                   </ul>
                 </div>
 
-                {authLoading || (user && planLoading) ? (
+                {isResolving ? (
                   <div
                     aria-hidden="true"
                     className="w-full h-10 rounded-[2px] bg-[#EAEAE7] animate-pulse"

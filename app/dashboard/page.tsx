@@ -614,9 +614,15 @@ export default function DashboardPage() {
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-[12px] font-medium">UPI upgrade requests</span>
-                    <Link href="/pricing" className="text-[11px] text-[#686C70] hover:text-[#111111] underline">
-                      Upgrade via UPI
-                    </Link>
+                    {usage?.plan === "visionary" || usage?.plan === "elite" ? (
+                      <Link href="/billing" className="text-[11px] text-[#686C70] hover:text-[#111111] underline">
+                        View Billing
+                      </Link>
+                    ) : (
+                      <Link href="/pricing" className="text-[11px] text-[#686C70] hover:text-[#111111] underline">
+                        Upgrade via UPI
+                      </Link>
+                    )}
                   </div>
                   {paymentRequests.length === 0 ? (
                     <p className="text-[12px] text-[#686C70]">No upgrade requests submitted.</p>

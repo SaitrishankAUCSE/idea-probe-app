@@ -100,58 +100,67 @@ export function Navbar() {
 
           {/* Desktop Links */}
           <div className="hidden md:flex items-center gap-1">
-            {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  "relative px-3 py-2 text-sm font-medium rounded-lg",
-                  "transition-colors duration-200 focus-ring",
-                  isActive(link.href)
-                    ? "text-[#111111]"
-                    : "text-[#686C70] hover:text-[#111111]"
-                )}
-              >
-                {link.label}
-                {isActive(link.href) && (
-                  <span className="absolute bottom-0 left-3 right-3 h-[1.5px] bg-[#080808]" />
-                )}
-              </Link>
-            ))}
-
-            {/* Auth Actions — hidden on auth pages */}
-            {!loading && !isAuthPage && (
-              <div className="flex items-center gap-2 ml-4">
-                {user ? (
-                  <button
-                    onClick={() => setSidePanelOpen(true)}
-                    className="flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-white/5 transition-colors group"
-                  >
-                    {planBadge && (
-                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[2px] text-[11px] font-medium ${planBadge.bg} ${planBadge.color}`}>
-                        <planBadge.icon className="w-3 h-3" />
-                        {userPlan === "visionary" ? "Visionary" : userPlan === "elite" ? "Elite" : "Pro"}
-                      </span>
-                    )}
-                    <div className="w-8 h-8 rounded-full bg-[#080808] flex items-center justify-center text-white text-xs font-semibold overflow-hidden ring-2 ring-transparent group-hover:ring-black/20 transition-all">
-                      {user.photoURL ? (
-                        <img src={user.photoURL} alt="Avatar" className="w-full h-full object-cover" />
-                      ) : (
-                        (user.displayName || user.email || "U")[0].toUpperCase()
-                      )}
-                    </div>
-                  </button>
-                ) : (
-                  <>
-                    <Link href="/login">
-                      <Button variant="ghost" size="sm">Log In</Button>
-                    </Link>
-                    <Link href="/signup">
-                      <Button variant="primary" size="sm">Sign Up</Button>
-                    </Link>
-                  </>
-                )}
+            {loading ? (
+              <div className="flex items-center gap-3">
+                <div className="h-4 w-44 rounded-[2px] bg-black/[0.06] animate-pulse" />
+                <div className="h-8 w-8 rounded-full bg-black/[0.08] animate-pulse ml-3" />
               </div>
+            ) : (
+              <>
+                {links.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={cn(
+                      "relative px-3 py-2 text-sm font-medium rounded-lg",
+                      "transition-colors duration-200 focus-ring",
+                      isActive(link.href)
+                        ? "text-[#111111]"
+                        : "text-[#686C70] hover:text-[#111111]"
+                    )}
+                  >
+                    {link.label}
+                    {isActive(link.href) && (
+                      <span className="absolute bottom-0 left-3 right-3 h-[1.5px] bg-[#080808]" />
+                    )}
+                  </Link>
+                ))}
+
+                {/* Auth Actions — hidden on auth pages */}
+                {!isAuthPage && (
+                  <div className="flex items-center gap-2 ml-4">
+                    {user ? (
+                      <button
+                        onClick={() => setSidePanelOpen(true)}
+                        className="flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-white/5 transition-colors group"
+                      >
+                        {planBadge && (
+                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[2px] text-[11px] font-medium ${planBadge.bg} ${planBadge.color}`}>
+                            <planBadge.icon className="w-3 h-3" />
+                            {userPlan === "visionary" ? "Visionary" : userPlan === "elite" ? "Elite" : "Pro"}
+                          </span>
+                        )}
+                        <div className="w-8 h-8 rounded-full bg-[#080808] flex items-center justify-center text-white text-xs font-semibold overflow-hidden ring-2 ring-transparent group-hover:ring-black/20 transition-all">
+                          {user.photoURL ? (
+                            <img src={user.photoURL} alt="Avatar" className="w-full h-full object-cover" />
+                          ) : (
+                            (user.displayName || user.email || "U")[0].toUpperCase()
+                          )}
+                        </div>
+                      </button>
+                    ) : (
+                      <>
+                        <Link href="/login">
+                          <Button variant="ghost" size="sm">Log In</Button>
+                        </Link>
+                        <Link href="/signup">
+                          <Button variant="primary" size="sm">Sign Up</Button>
+                        </Link>
+                      </>
+                    )}
+                  </div>
+                )}
+              </>
             )}
           </div>
 

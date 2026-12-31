@@ -43,6 +43,10 @@ import {
   CheckCircle2,
   Lock,
   Crown,
+  Search,
+  TrendingUp,
+  AlertTriangle,
+  ArrowRight,
 } from "lucide-react";
 
 /* Helpful tips that rotate — teach users how to write better prompts */
@@ -297,17 +301,38 @@ function ValidateContent() {
 
             {/* Template Chips */}
             <div className="mb-4">
-              <div className="text-xs text-foreground-tertiary mb-2 font-medium uppercase tracking-wider">Start with a template</div>
-              <div className="flex flex-wrap gap-2">
-                {templates.map((tpl) => (
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] text-[#767E85] font-medium uppercase tracking-wider">
+                  Start with a template
+                </span>
+                {idea.trim().length > 0 && (
                   <button
-                    key={tpl.label}
-                    onClick={() => setIdea(tpl.text)}
-                    className="text-xs px-3 py-1.5 rounded-full bg-background-secondary border border-white/5 hover:border-primary/50 hover:text-primary-light transition-colors"
+                    type="button"
+                    onClick={() => setIdea("")}
+                    className="text-[11px] text-[#686C70] hover:text-[#111111] cursor-pointer"
                   >
-                    {tpl.label}
+                    Clear
                   </button>
-                ))}
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {templates.map((tpl) => {
+                  const selected = idea === tpl.text;
+                  return (
+                    <button
+                      key={tpl.label}
+                      type="button"
+                      onClick={() => setIdea(tpl.text)}
+                      className={`text-[11px] px-3 py-1.5 rounded-[2px] border transition-colors cursor-pointer ${
+                        selected
+                          ? "bg-[#080808] text-white border-[#080808]"
+                          : "bg-[#EAEAE7]/60 text-[#111111] border-black/[0.1] hover:border-black/30"
+                      }`}
+                    >
+                      {tpl.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -344,38 +369,65 @@ function ValidateContent() {
               <textarea
                 value={idea}
                 onChange={(e) => setIdea(e.target.value)}
+                onKeyDown={(e) => {
+                  if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && idea.trim().length >= 20 && !isValidating) {
+                    e.preventDefault();
+                    handleValidate();
+                  }
+                }}
                 placeholder="Example: A mobile app that helps remote workers find and book co-working spaces near them..."
-                rows={8}
+                rows={6}
                 maxLength={2000}
                 disabled={isValidating}
-                className="w-full p-5 rounded-xl bg-background/50 border border-white/10 text-foreground placeholder:text-foreground-tertiary/40 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all resize-none text-base leading-relaxed disabled:opacity-50 shadow-inner"
+                className="w-full p-4 rounded-[2px] bg-[#EAEAE7]/45 border border-black/[0.1] text-[#111111] placeholder:text-[#767E85] focus:outline-none focus:border-black/35 transition-colors resize-none text-sm leading-relaxed disabled:opacity-50"
               />
 
               {/* Character counter */}
               <div
-                className={`absolute bottom-3 right-3 text-xs ${getCharCountColor()}`}
+                className={`absolute bottom-3 right-3 text-[11px] font-mono tabular-nums ${getCharCountColor()}`}
               >
                 {charCount}/2000
               </div>
             </div>
 
+            {/* Live Prompt Readiness Indicators */}
+            <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                {[
+                  { label: "20+ chars", ok: idea.trim().length >= 20 },
+                  { label: "Target user", ok: /for |user|team|founder|student|business|company|customer|b2b|b2c/i.test(idea) },
+                  { label: "Problem / goal", ok: /solve|help|automate|reduce|find|track|build|save|manage/i.test(idea) },
+                  { label: "Pricing / model", ok: /\$|₹|month|year|saas|marketplace|fee|subscri|price|free/i.test(idea) },
+                ].map((sig) => (
+                  <span
+                    key={sig.label}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] border transition-colors ${
+                      sig.ok
+                        ? "bg-[#E6F6F0] border-[#9EDCC7] text-[#206B53]"
+                        : "bg-white border-black/[0.08] text-[#767E85]"
+                    }`}
+                  >
+                    <span>{sig.ok ? "✓" : "·"}</span>
+                    <span>{sig.label}</span>
+                  </span>
+                ))}
+              </div>
+              <span className="hidden sm:inline text-[11px] font-mono text-[#767E85]">
+                Ctrl + Enter to run
+              </span>
+            </div>
+
             {/* Rotating tip */}
-            <div className="flex items-start gap-2 mt-3 text-sm text-foreground-tertiary">
-              <Lightbulb className="w-4 h-4 flex-shrink-0 mt-0.5 text-warning" />
-              <span
-                key={currentTip}
-                className="animate-fade-in"
-              >
-                <span className="font-medium text-foreground-secondary">
-                  Tip:
-                </span>{" "}
-                {tips[currentTip]}
+            <div className="flex items-start gap-2 mt-3 text-xs text-[#686C70]">
+              <Lightbulb className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-[#B45309]" />
+              <span key={currentTip} className="animate-fade-in">
+                <span className="font-medium text-[#111111]">Tip:</span> {tips[currentTip]}
               </span>
             </div>
 
             {/* Error message */}
             {error && (
-              <div className="flex items-start gap-2 mt-4 text-sm text-danger bg-danger/10 px-4 py-3 rounded-lg animate-slide-down">
+              <div className="flex items-start gap-2 mt-4 text-xs text-[#9E3330] bg-[#9E3330]/10 px-3.5 py-2.5 rounded-[2px]">
                 <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
@@ -385,43 +437,41 @@ function ValidateContent() {
             <button
               onClick={handleValidate}
               disabled={isValidating || !idea.trim()}
-              className="w-full mt-6 py-4 rounded-xl bg-primary hover:bg-primary-light text-white font-bold text-lg transition-all duration-300 shadow-[0_0_30px_rgba(59,130,246,0.2)] hover:shadow-[0_0_50px_rgba(59,130,246,0.4)] hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:shadow-none flex items-center justify-center gap-3"
+              className="w-full mt-5 h-11 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white font-medium text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
               {isValidating ? (
                 <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                   Analyzing...
                 </>
               ) : (usageInfo.plan === "free" && typeof usageInfo.limit === "number" && usageInfo.used >= usageInfo.limit) ? (
                 <>
-                  <Zap className="w-5 h-5" />
-                  Limit Reached - Upgrade to Pro
+                  <Zap className="w-4 h-4" />
+                  Limit Reached — Upgrade Plan
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-5 h-5" />
-                  Validate My Idea
+                  <span>Validate My Idea</span>
+                  <ArrowRight className="w-4 h-4" />
                 </>
               )}
             </button>
           </div>
 
           {/* What you'll get */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
+          <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-l border-black/[0.08] bg-white/80 mt-6">
             {[
-              { label: "Competitors", icon: "🔍" },
-              { label: "Market Size", icon: "📊" },
-              { label: "Risk Score", icon: "⚠️" },
-              { label: "Next Steps", icon: "🚀" },
+              { label: "Competitors", Icon: Search },
+              { label: "Market Size", Icon: TrendingUp },
+              { label: "Risk Score", Icon: AlertTriangle },
+              { label: "Next Steps", Icon: ArrowRight },
             ].map((item) => (
               <div
                 key={item.label}
-                className="glass-light rounded-xl p-3 text-center text-sm"
+                className="p-3.5 border-r border-b border-black/[0.08] flex items-center justify-center gap-2 text-xs text-[#686C70]"
               >
-                <div className="text-lg mb-1">{item.icon}</div>
-                <div className="text-foreground-secondary text-xs">
-                  {item.label}
-                </div>
+                <item.Icon className="w-3.5 h-3.5 text-[#111111]" />
+                <span>{item.label}</span>
               </div>
             ))}
           </div>

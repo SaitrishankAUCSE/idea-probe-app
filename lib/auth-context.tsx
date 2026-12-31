@@ -24,7 +24,7 @@ import {
   type User,
 } from "firebase/auth";
 
-import { doc, setDoc, getDoc, serverTimestamp, increment, collection, query, where, getDocs } from "firebase/firestore";
+import { doc, setDoc, getDoc, serverTimestamp, increment } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 
 /* ── Types ─────────────────────────────────── */
@@ -256,29 +256,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setError(null);
         skipAutoVerifyRef.current = true;
 
-        // Check if user exists in Firestore BEFORE attempting Firebase Auth sign-in
-        const usersRef = collection(db, "users");
-        const q = query(usersRef, where("email", "==", email));
-        const querySnapshot = await getDocs(q);
+        const result = await signInWithEmailAndPassword(auth, email.trim(), password);
 
-        if (querySnapshot.empty) {
-          skipAutoVerifyRef.current = false;
-          throw new Error("account-not-found");
-        }
+        // Ensure Firestore profile exists (or auto-provision via session endpoint)
+        await createSessionCookie(result.user);
 
-        const result = await signInWithEmailAndPassword(auth, email, password);
-        
         // Track the login
-        await trackLogin(result.user.uid);
-        
-        // Create session cookie
-        try {
-          await createSessionCookie(result.user);
-        } catch (sessionErr) {
-          await firebaseSignOut(auth);
-          skipAutoVerifyRef.current = false;
-          throw sessionErr;
-        }
+        await trackLogin(result.user.uid).catch(() => {});
 
         // Everything succeeded
         setUser(result.user);
@@ -331,23 +315,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const resetPassword = useCallback(async (email: string) => {
     try {
       setError(null);
-      
-      // Check if user exists first to prevent silent failures when
-      // email enumeration protection is enabled on Firebase
-      const usersRef = collection(db, "users");
-      const q = query(usersRef, where("email", "==", email));
-      const querySnapshot = await getDocs(q);
-
-      if (querySnapshot.empty) {
-        throw new Error("user-not-found");
-      }
-
-      const docData = querySnapshot.docs[0].data();
-      if (docData.provider === "google") {
-        throw new Error("google-provider");
-      }
-      
-      await sendPasswordResetEmail(auth, email);
+      await sendPasswordResetEmail(auth, email.trim());
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Password reset failed";
       setError(msg);

@@ -1,245 +1,628 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { AuthGuard } from "@/components/AuthGuard";
-import { 
-  User, 
-  Settings, 
-  Zap, 
-  Loader2, 
-  LogOut, 
-  Sparkles,
+import type { ValidationDoc } from "@/types";
+import {
   ArrowRight,
-  Crown,
-  History,
-  Activity
+  Download,
+  Loader2,
+  LogOut,
+  Plus,
+  Search,
+  ShieldCheck,
+  X,
 } from "lucide-react";
-import Link from "next/link";
-import { IdeaBoard } from "@/components/workspace/IdeaBoard";
+
+const ADMIN_EMAILS = [
+  "saitrishankb@gmail.com",
+  "saitrishankb9@gmail.com",
+  "bannusai899@gmail.com",
+  "saitrishankb1311@gmail.com",
+];
+
+interface UsageData {
+  plan: "free" | "pro" | "elite" | "visionary";
+  used: number;
+  limit: number | "Unlimited";
+}
+
+interface PaymentRequestSummary {
+  id: string;
+  plan: string;
+  annual: boolean;
+  amount: number;
+  utr: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
+}
+
+function DashboardCard({
+  plan,
+  holderName,
+  email,
+  cardDigits,
+  quotaLabel,
+}: {
+  plan: string;
+  holderName: string;
+  email: string;
+  cardDigits: string;
+  quotaLabel: string;
+}) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [hovered, setHovered] = useState(false);
+  const [pointer, setPointer] = useState({ x: 50, y: 50, rx: 0, ry: 0 });
+  const isPaid = plan === "pro" || plan === "elite" || plan === "visionary";
+  const tierLabel =
+    plan === "visionary" || plan === "elite"
+      ? "VISIONARY"
+      : plan === "pro"
+      ? "PRO MEMBER"
+      : "FREE TIER";
+
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = cardRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const px = Math.min(Math.max(((e.clientX - r.left) / r.width) * 100, 0), 100);
+    const py = Math.min(Math.max(((e.clientY - r.top) / r.height) * 100, 0), 100);
+    setPointer({
+      x: px,
+      y: py,
+      rx: Number((((50 - py) / 50) * 4).toFixed(2)),
+      ry: Number((((px - 50) / 50) * 5).toFixed(2)),
+    });
+  };
+
+  return (
+    <div className="relative w-full max-w-[300px]" style={{ perspective: "900px" }}>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-[6%] right-[6%] -bottom-2.5 h-5 rounded-full bg-black/35 blur-md"
+      />
+      <div
+        ref={cardRef}
+        onPointerEnter={() => setHovered(true)}
+        onPointerMove={onMove}
+        onPointerLeave={() => {
+          setHovered(false);
+          setPointer({ x: 50, y: 50, rx: 0, ry: 0 });
+        }}
+        className="relative w-full aspect-[219/138] rounded-[10px] overflow-hidden select-none cursor-default"
+        style={{
+          background:
+            "linear-gradient(138deg, #212122 0%, #131314 38%, #0c0c0d 72%, #151516 100%)",
+          boxShadow:
+            "inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.7), 0 12px 28px -10px rgba(0, 0, 0, 0.4)",
+          transform: `rotateX(${pointer.rx}deg) rotateY(${pointer.ry}deg)`,
+          transition: hovered
+            ? "transform 120ms cubic-bezier(0.16, 1, 0.3, 1)"
+            : "transform 450ms cubic-bezier(0.16, 1, 0.3, 1)",
+        }}
+      >
+        {/* Metallic Chip */}
+        <svg
+          viewBox="0 0 30 22"
+          aria-hidden="true"
+          className="absolute left-[9.6%] top-[28%] w-[13.7%] h-[15.9%]"
+        >
+          <rect x="0.5" y="0.5" width="29" height="21" rx="3" fill="#B5B8BC" stroke="#8A8D91" strokeWidth="0.6" />
+          <g stroke="#222325" strokeWidth="0.85" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9.6 0.6 V21.4" />
+            <path d="M20.4 0.6 V21.4" />
+            <path d="M0.6 7.5 H9.6" />
+            <path d="M0.6 14.5 H9.6" />
+            <path d="M20.4 7.5 H29.4" />
+            <path d="M20.4 14.5 H29.4" />
+            <rect x="11.8" y="6.8" width="6.4" height="8.4" rx="1.6" />
+            <path d="M15 0.6 V6.8" />
+            <path d="M15 15.2 V21.4" />
+          </g>
+        </svg>
+
+        {/* Radial Emblem */}
+        <svg
+          viewBox="0 0 40 40"
+          aria-hidden="true"
+          className={`absolute right-[5.9%] top-[9.4%] w-[11.4%] h-[18.1%] transition-transform duration-700 ease-out ${
+            hovered ? "rotate-[20deg] scale-[1.04]" : "rotate-0 scale-100"
+          }`}
+        >
+          <circle cx="16.5" cy="20" r="6.8" fill="#0B0B0C" />
+          {Array.from({ length: 24 }, (_, i) => {
+            const rad = (((i * 360) / 24) * Math.PI) / 180;
+            const x1 = 16.5 + Math.cos(rad) * 7.4;
+            const y1 = 20 + Math.sin(rad) * 7.4;
+            const x2 = 20 + Math.cos(rad + 0.22) * 17.2;
+            const y2 = 20 + Math.sin(rad + 0.22) * 17.2;
+            const alpha = 0.24 + 0.68 * ((Math.cos(rad - 0.35) + 1) / 2);
+            return (
+              <line
+                key={i}
+                x1={x1.toFixed(2)}
+                y1={y1.toFixed(2)}
+                x2={x2.toFixed(2)}
+                y2={y2.toFixed(2)}
+                stroke={`rgba(232, 234, 236, ${alpha.toFixed(2)})`}
+                strokeWidth="1"
+                strokeLinecap="round"
+              />
+            );
+          })}
+        </svg>
+
+        {/* Tier Badge (top-left) */}
+        <div className="absolute left-[9.6%] top-[13%] flex items-center gap-1.5">
+          <span
+            className={`inline-block w-1.5 h-1.5 rounded-full ${
+              isPaid ? "bg-[#7CC9B0]" : "bg-white/40"
+            }`}
+          />
+          <span
+            className={`text-[8px] font-medium tracking-[0.16em] uppercase ${
+              isPaid ? "text-[#7CC9B0]" : "text-white/60"
+            }`}
+          >
+            {tierLabel}
+          </span>
+        </div>
+
+        {/* Embossed Debit Card Details */}
+        <div className="absolute inset-x-[9.6%] bottom-[11%] space-y-1">
+          <div className="font-mono text-[11px] tracking-[0.16em] text-white/85 tabular-nums">
+            {cardDigits}
+          </div>
+          <div className="flex items-center justify-between text-[8px] tracking-[0.14em] uppercase text-white/60">
+            <span className="truncate max-w-[65%] text-white/85">{holderName}</span>
+            <span className="tabular-nums text-white/75">{quotaLabel}</span>
+          </div>
+          <div className="text-[8px] text-white/45 truncate">{email}</div>
+        </div>
+
+        {/* Interactive pointer sheen */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${
+            hovered ? "opacity-100" : "opacity-0"
+          }`}
+          style={{
+            background: `radial-gradient(circle 140px at ${pointer.x}% ${pointer.y}%, rgba(255,255,255,0.09) 0%, rgba(124,201,176,0.05) 40%, transparent 72%)`,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
 
 export default function DashboardPage() {
+  const router = useRouter();
   const { user, signOut } = useAuth();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [profile, setProfile] = useState<any>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [recentHistory, setRecentHistory] = useState<any[]>([]);
+
+  const [usage, setUsage] = useState<UsageData | null>(null);
+  const [validations, setValidations] = useState<ValidationDoc[]>([]);
+  const [paymentRequests, setPaymentRequests] = useState<PaymentRequestSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      if (!user) return;
-      try {
-        const [usageRes, historyRes] = await Promise.all([
-          fetch("/api/usage"),
-          fetch("/api/history")
-        ]);
+  const [quickIdea, setQuickIdea] = useState("");
+  const [quickError, setQuickError] = useState("");
+  const [validating, setValidating] = useState(false);
 
-        if (usageRes.ok) {
-          const usageData = await usageRes.json();
-          setProfile(usageData);
-        }
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortByScore, setSortByScore] = useState(false);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
 
-        if (historyRes.ok) {
-          const historyData = await historyRes.json();
-          setRecentHistory(historyData.validations?.slice(0, 3) || []);
-        }
-      } catch (err) {
-        console.error("Failed to load dashboard data", err);
-      } finally {
-        setLoading(false);
+  const isAdmin = ADMIN_EMAILS.includes((user?.email || "").toLowerCase());
+
+  const fetchData = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    try {
+      const [usageRes, historyRes, payRes] = await Promise.all([
+        fetch("/api/usage"),
+        fetch("/api/history"),
+        fetch("/api/payments/my-requests"),
+      ]);
+      if (usageRes.ok) setUsage(await usageRes.json());
+      if (historyRes.ok) {
+        const h = await historyRes.json();
+        setValidations(h.validations || []);
       }
-    };
-    fetchData();
+      if (payRes.ok) {
+        const p = await payRes.json();
+        setPaymentRequests(p.requests || []);
+      }
+    } catch (err) {
+      console.error("Failed to load dashboard data", err);
+    } finally {
+      setLoading(false);
+    }
   }, [user]);
 
-  const isUnlimited = profile?.limit === "Unlimited";
-  const limitValue = isUnlimited ? Infinity : (profile?.limit || 3);
-  const usagePercent = profile ? Math.min(((profile.used || 0) / limitValue) * 100, 100) : 0;
-  const isVisionary = profile?.plan === "visionary" || profile?.plan === "elite";
-  const isPro = profile?.plan === "pro";
-  const isCapped = !isUnlimited && (profile?.used || 0) >= limitValue;
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const plan = usage?.plan || "free";
+  const isPaid = plan === "pro" || plan === "elite" || plan === "visionary";
+  const isUnlimited = usage?.limit === "Unlimited";
+  const limitValue = typeof usage?.limit === "number" ? usage.limit : 3;
+  const holderName = (user?.displayName || user?.email?.split("@")[0] || "FOUNDER").toUpperCase();
+  const cardDigits =
+    plan === "visionary" || plan === "elite"
+      ? "••••  ••••  ••••  8888"
+      : plan === "pro"
+      ? "••••  ••••  ••••  0010"
+      : "••••  ••••  ••••  0003";
+  const quotaLabel = isUnlimited ? "UNLIMITED" : `${limitValue} / DAY`;
+
+  const avgScore = useMemo(() => {
+    if (validations.length === 0) return 0;
+    const total = validations.reduce((s, v) => s + (v.result?.overallScore || 0), 0);
+    return Math.round(total / validations.length);
+  }, [validations]);
+
+  const topScore = useMemo(() => {
+    if (validations.length === 0) return 0;
+    return Math.max(...validations.map((v) => v.result?.overallScore || 0));
+  }, [validations]);
+
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return validations
+      .filter((v) => !q || v.ideaText?.toLowerCase().includes(q))
+      .sort((a, b) =>
+        sortByScore
+          ? (b.result?.overallScore || 0) - (a.result?.overallScore || 0)
+          : (b.createdAt || "").localeCompare(a.createdAt || "")
+      );
+  }, [validations, searchQuery, sortByScore]);
+
+  const comparedItems = useMemo(
+    () =>
+      compareIds
+        .map((id) => validations.find((v) => v.id === id))
+        .filter((v): v is ValidationDoc => Boolean(v)),
+    [compareIds, validations]
+  );
+
+  const toggleCompare = (id: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= 2) return [prev[1], id];
+      return [...prev, id];
+    });
+  };
+
+  const handleQuickValidate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = quickIdea.trim();
+    if (trimmed.length < 20) {
+      setQuickError("Enter at least 20 characters describing your idea.");
+      return;
+    }
+    setQuickError("");
+    setValidating(true);
+    try {
+      const res = await fetch("/api/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idea: trimmed }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 403) {
+          router.push("/pricing");
+          return;
+        }
+        setQuickError(data.error || "Validation failed. Please try again.");
+        return;
+      }
+      router.push(`/validate/${data.validationId}`);
+    } catch {
+      setQuickError("Network error. Please try again.");
+    } finally {
+      setValidating(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    if (validations.length === 0) return;
+    const esc = (v: string | number) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = validations.map((v) => [
+      new Date(v.createdAt).toISOString().split("T")[0],
+      v.ideaText,
+      v.result?.overallScore ?? "",
+      v.result?.startupArchetype?.type ?? "",
+    ]);
+    const csv = ["Date,Idea,Score,Archetype", ...rows.map((r) => r.map(esc).join(","))].join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "ideaprobe-reports.csv";
+    a.click();
+  };
 
   return (
     <AuthGuard>
-      <div className="min-h-[85vh] px-4 py-8 sm:py-12 relative overflow-hidden">
-        {/* Abstract Background Elements */}
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[100px] -z-10 pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-accent/10 rounded-full blur-[120px] -z-10 pointer-events-none" />
+      <div
+        className="min-h-screen bg-[#EAEAE7] text-[#111111] pt-24 pb-16 px-5 sm:px-8"
+        style={{
+          backgroundImage:
+            "radial-gradient(75% 45% at 50% 0%, rgba(255, 255, 255, 0.42) 0%, rgba(234, 234, 231, 0) 70%)",
+        }}
+      >
+        <div className="max-w-[920px] mx-auto space-y-10">
+          {/* Top Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-black/[0.08]">
+            <div>
+              <p className="text-[11px] text-[#767E85] tracking-[0.02em] mb-1">
+                {user?.email}
+              </p>
+              <h1 className="text-[32px] sm:text-[40px] font-normal leading-[1.06] tracking-[-0.03em]">
+                Workspace <span className="text-[#767E85]">overview</span>
+              </h1>
+            </div>
 
-        <div className="max-w-5xl mx-auto">
-          {/* Header Banner */}
-          <div className="mb-10 relative overflow-hidden rounded-3xl p-8 sm:p-10 border border-border shadow-xl bg-background-secondary/50">
-            <div className="absolute inset-0 bg-gradient-to-br from-background-secondary via-background to-primary/5 -z-10" />
-            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/15 rounded-full blur-[80px] -z-10" />
-            
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-              <div>
-                <h1 className="text-3xl sm:text-4xl font-bold flex items-center gap-3">
-                  Welcome back, {user?.displayName?.split(" ")[0] || "Founder"}
-                  <Sparkles className="w-6 h-6 text-warning animate-pulse" />
-                </h1>
-                <p className="text-foreground-secondary mt-2 text-lg">
-                  Here is a high-level overview of your IdeaProbe account.
-                </p>
-              </div>
-              <Link 
-                href="/validate"
-                className="group relative inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-bold rounded-xl overflow-hidden transition-all hover:scale-[1.02] hover:shadow-[0_0_20px_rgba(19,106,183,0.4)]"
+            <div className="flex flex-wrap items-center gap-2">
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-[2px] border border-black/[0.12] bg-white hover:border-black/30 text-[11px] font-medium transition-colors"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#3DA885]" />
+                  Admin
+                </Link>
+              )}
+              <Link
+                href="/pricing"
+                className="inline-flex items-center px-3.5 h-9 rounded-[2px] border border-black/[0.12] bg-white hover:border-black/30 text-[11px] font-medium transition-colors"
               >
-                <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
-                <Zap className="w-5 h-5 relative z-10" />
-                <span className="relative z-10">New Validation</span>
+                {isPaid ? "Billing" : "Upgrade"}
+              </Link>
+              <Link
+                href="/validate"
+                className="inline-flex items-center gap-1.5 px-4 h-9 rounded-[2px] bg-[#080808] hover:bg-[#1d1d1d] text-white text-[11px] font-medium transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                New validation
               </Link>
             </div>
           </div>
 
-          <div className="grid lg:grid-cols-3 gap-8">
-            {/* Left Column: Profile Card */}
-            <div className="lg:col-span-1 space-y-8">
-              <div className="glass rounded-3xl p-8 relative overflow-hidden group">
-                {/* Glow effect on hover */}
-                <div className="absolute -inset-1 bg-gradient-to-br from-primary/30 to-accent/30 rounded-3xl blur opacity-0 group-hover:opacity-100 transition-opacity duration-500 -z-10" />
-                
-                <div className="flex flex-col items-center text-center">
-                  <div className="relative">
-                    <div className="w-24 h-24 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mb-5 border border-primary/30 shadow-[0_0_20px_rgba(59,130,246,0.3)]">
-                      {user?.photoURL ? (
-                        <img src={user.photoURL} alt="Avatar" className="w-full h-full rounded-full object-cover" />
-                      ) : (
-                        <User className="w-12 h-12 text-primary-light" />
-                      )}
+          {loading ? (
+            <div className="py-20 flex items-center justify-center">
+              <Loader2 className="w-6 h-6 animate-spin text-[#686C70]" />
+            </div>
+          ) : (
+            <>
+              {/* PlasmaOne Debit Card + 4 Hairline Stat Cells */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+                <div className="md:col-span-5 flex flex-col items-center md:items-start">
+                  <DashboardCard
+                    plan={plan}
+                    holderName={holderName}
+                    email={user?.email || ""}
+                    cardDigits={cardDigits}
+                    quotaLabel={quotaLabel}
+                  />
+                </div>
+
+                <dl className="md:col-span-7 grid grid-cols-2 border-t border-l border-black/[0.08] bg-white/75">
+                  {[
+                    ["Ideas tested", String(validations.length)],
+                    ["Average score", validations.length ? `${avgScore}/100` : "—"],
+                    ["Top score", validations.length ? `${topScore}/100` : "—"],
+                    ["Used today", isUnlimited ? `${usage?.used || 0} / ∞` : `${usage?.used || 0} / ${limitValue}`],
+                  ].map(([label, val]) => (
+                    <div key={label} className="p-5 border-r border-b border-black/[0.08]">
+                      <dt className="text-[11px] text-[#767E85]">{label}</dt>
+                      <dd className="mt-1.5 text-[24px] font-normal tracking-[-0.02em] tabular-nums text-[#111111]">
+                        {val}
+                      </dd>
                     </div>
-                    {isPro && (
-                      <div className="absolute -bottom-2 -right-2 bg-gradient-to-r from-yellow-400 to-amber-600 text-white p-1.5 rounded-full border border-background shadow-md">
-                        <Crown className="w-4 h-4" />
-                      </div>
+                  ))}
+                </dl>
+              </div>
+
+              {/* PlasmaOne-style Quick Validate Bar */}
+              <form
+                onSubmit={handleQuickValidate}
+                className="border-t border-b border-black/[0.08] py-6 space-y-2.5"
+              >
+                <label htmlFor="dash-quick-idea" className="block text-[12px] text-[#686C70]">
+                  Quick validate a new idea
+                </label>
+                <div className="flex flex-col sm:flex-row items-stretch">
+                  <div className="relative flex-1 min-w-0 bg-white border border-black/[0.08] sm:border-r-0 rounded-t-[2px] sm:rounded-l-[2px] sm:rounded-tr-none flex items-center focus-within:border-black/25">
+                    <input
+                      id="dash-quick-idea"
+                      type="text"
+                      value={quickIdea}
+                      onChange={(e) => {
+                        setQuickIdea(e.target.value);
+                        if (quickError) setQuickError("");
+                      }}
+                      placeholder="Describe your startup idea (20+ characters)..."
+                      className="w-full bg-transparent pl-3.5 pr-9 py-2.5 text-[12px] text-[#111111] placeholder:text-[#6E7276] focus:outline-none"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-4 h-4 rounded-full"
+                    >
+                      <svg viewBox="0 0 20 20" className="w-full h-full">
+                        <circle cx="10" cy="10" r="9.4" fill="#E6F6F0" stroke="#9EDCC7" strokeWidth="0.8" />
+                        <path d="M12.8 7.5a3.5 3.5 0 1 0 0 5" fill="none" stroke="#3DA885" strokeWidth="1.9" strokeLinecap="round" />
+                        <circle cx="10.2" cy="10" r="1.4" fill="#7CC9B0" />
+                      </svg>
+                    </span>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={validating}
+                    className="bg-[#080808] hover:bg-[#1d1d1d] text-white px-5 py-2.5 rounded-b-[2px] sm:rounded-r-[2px] sm:rounded-bl-none text-[11px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    {validating ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        Analyzing...
+                      </>
+                    ) : (
+                      <>
+                        Validate
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </>
                     )}
+                  </button>
+                </div>
+                {quickError && <p className="text-[11px] text-[#9e3330]">{quickError}</p>}
+              </form>
+
+              {/* Side-by-Side Comparison */}
+              {comparedItems.length === 2 && (
+                <div className="bg-white border border-black/[0.1] rounded-[4px] p-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] font-medium">Side-by-side comparison</span>
+                    <button
+                      type="button"
+                      onClick={() => setCompareIds([])}
+                      className="text-[11px] text-[#686C70] hover:text-[#111111] inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" /> Clear
+                    </button>
                   </div>
-                  
-                  <h2 className="text-2xl font-bold">{user?.displayName || "Unknown User"}</h2>
-                  <p className="text-foreground-secondary mb-2">{user?.email}</p>
-                  
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-background-secondary border border-white/5 text-xs font-medium text-foreground-tertiary mb-8">
-                    <Settings className="w-3.5 h-3.5" />
-                    Account Settings
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    {comparedItems.map((item) => (
+                      <div key={item.id} className="p-4 bg-[#EAEAE7]/50 border border-black/[0.08] rounded-[2px] space-y-2">
+                        <p className="text-[12px] text-[#111111] line-clamp-2">{item.ideaText}</p>
+                        <p className="text-[26px] font-normal tabular-nums">{item.result?.overallScore}/100</p>
+                        <div className="h-1.5 bg-black/[0.08]">
+                          <div
+                            className="h-full bg-[#080808]"
+                            style={{ width: `${item.result?.overallScore || 0}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                  
+                </div>
+              )}
+
+              {/* Saved Validations List */}
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-[18px] font-normal tracking-[-0.02em]">
+                    Saved reports
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-[#686C70] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search ideas..."
+                        className="pl-8 pr-3 h-8 bg-white border border-black/[0.08] rounded-[2px] text-[11px] focus:outline-none focus:border-black/25"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSortByScore(!sortByScore)}
+                      className="px-3 h-8 bg-white border border-black/[0.08] hover:border-black/25 rounded-[2px] text-[11px] cursor-pointer"
+                    >
+                      {sortByScore ? "Newest first" : "Sort by score"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportCsv}
+                      disabled={validations.length === 0}
+                      className="px-3 h-8 bg-white border border-black/[0.08] hover:border-black/25 rounded-[2px] text-[11px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      CSV
+                    </button>
+                  </div>
+                </div>
+
+                {filtered.length === 0 ? (
+                  <div className="bg-white border border-black/[0.08] rounded-[4px] p-8 text-center text-[13px] text-[#686C70]">
+                    {validations.length === 0
+                      ? "No ideas tested yet. Use Quick Validate above to run your first check."
+                      : "No ideas match your search."}
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-black/[0.08] bg-white border border-black/[0.08] rounded-[4px]">
+                    {filtered.map((v) => (
+                      <li key={v.id} className="flex items-center gap-3 px-4 py-3.5">
+                        <input
+                          type="checkbox"
+                          checked={compareIds.includes(v.id)}
+                          onChange={() => toggleCompare(v.id)}
+                          aria-label="Select to compare"
+                          className="h-3.5 w-3.5 accent-[#080808] cursor-pointer"
+                        />
+                        <Link
+                          href={`/validate/${v.id}`}
+                          className="flex-1 min-w-0 truncate text-[13px] text-[#111111] hover:underline"
+                        >
+                          {v.ideaText}
+                        </Link>
+                        <span className="text-[11px] text-[#767E85] hidden sm:inline">
+                          {new Date(v.createdAt).toLocaleDateString()}
+                        </span>
+                        <span className="text-[13px] font-medium tabular-nums">
+                          {v.result?.overallScore ?? 0}/100
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {/* Bottom Row: UPI Upgrade Requests & Sign Out */}
+              <div className="grid sm:grid-cols-2 gap-6 pt-4 border-t border-black/[0.08]">
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] font-medium">UPI upgrade requests</span>
+                    <Link href="/pricing" className="text-[11px] text-[#686C70] hover:text-[#111111] underline">
+                      Upgrade via UPI
+                    </Link>
+                  </div>
+                  {paymentRequests.length === 0 ? (
+                    <p className="text-[12px] text-[#686C70]">No upgrade requests submitted.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {paymentRequests.slice(0, 3).map((r) => (
+                        <div
+                          key={r.id}
+                          className="bg-white border border-black/[0.08] rounded-[2px] px-3 py-2 flex items-center justify-between text-[12px]"
+                        >
+                          <span className="capitalize">
+                            {r.plan} — ₹{Number(r.amount).toLocaleString("en-IN")}
+                          </span>
+                          <span className="capitalize font-medium text-[#206b53]">
+                            {r.status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex sm:justify-end items-end">
                   <button
                     onClick={signOut}
-                    className="w-full py-3 rounded-xl border border-danger/20 text-danger hover:bg-danger/10 transition-all duration-300 flex items-center justify-center gap-2 font-semibold shadow-sm"
+                    className="inline-flex items-center gap-1.5 px-4 h-9 rounded-[2px] border border-black/[0.12] bg-white hover:border-[#9e3330] text-[11px] text-[#9e3330] font-medium cursor-pointer transition-colors"
                   >
-                    <LogOut className="w-4 h-4" />
-                    Sign Out
+                    <LogOut className="w-3.5 h-3.5" />
+                    Sign out
                   </button>
                 </div>
               </div>
-            </div>
-
-            {/* Right Column: Usage & History */}
-            <div className="lg:col-span-2 space-y-8">
-              {loading ? (
-                <div className="glass rounded-3xl p-16 flex flex-col items-center justify-center min-h-[400px]">
-                  <Loader2 className="w-10 h-10 text-primary animate-spin mb-4" />
-                  <p className="text-foreground-secondary font-medium animate-pulse">Loading your dashboard...</p>
-                </div>
-              ) : (
-                <>
-                  {/* Current Plan & Usage Card */}
-                  <div className="glass rounded-3xl p-8 relative overflow-hidden">
-                    {(isPro || isVisionary) && (
-                      <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-bl-[100px] -z-10" />
-                    )}
-                    
-                    <div className="flex items-center gap-3 mb-6">
-                      <div className={`p-2.5 rounded-xl ${isPro || isVisionary ? 'bg-amber-500/20 text-amber-500' : 'bg-primary/10 text-primary'}`}>
-                        {isPro || isVisionary ? <Crown className="w-5 h-5" /> : <Activity className="w-5 h-5" />}
-                      </div>
-                      <h3 className="text-xl font-bold">Subscription & Usage</h3>
-                    </div>
-                    
-                    <div className="grid sm:grid-cols-2 gap-6">
-                      {/* Plan Info */}
-                      <div className="bg-gradient-to-br from-background to-background-secondary/50 rounded-2xl p-5 border border-border shadow-sm flex flex-col justify-between relative overflow-hidden">
-                        <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-full blur-2xl -z-10" />
-                        <div>
-                          <div className="text-sm font-medium text-foreground-tertiary mb-1">Current Plan</div>
-                          <div className="text-2xl font-bold capitalize flex items-center gap-2">
-                            {profile?.plan || "Free"}
-                            {(isPro || isVisionary) && <Sparkles className="w-5 h-5 text-warning" />}
-                          </div>
-                          <p className="text-sm text-foreground-secondary mt-3 leading-relaxed">
-                            {isPro || isVisionary
-                              ? "You have unlimited access to all AI validation models and premium features." 
-                              : "You are on the free tier. Upgrade to unlock unlimited validations."}
-                          </p>
-                        </div>
-                        
-                        {!isPro && !isVisionary && (
-                          <Link
-                            href="/pricing"
-                            className="mt-5 inline-flex items-center justify-center w-full py-2.5 rounded-lg gradient-primary text-white text-sm font-bold shadow-[0_4px_14px_0_rgba(22,163,74,0.39)] hover:shadow-[0_6px_20px_rgba(22,163,74,0.23)] hover:-translate-y-0.5 transition-all group"
-                          >
-                            Upgrade to Pro
-                            <ArrowRight className="w-4 h-4 ml-1.5 group-hover:translate-x-1 transition-transform" />
-                          </Link>
-                        )}
-                      </div>
-
-                      {/* Usage Info */}
-                      <div className="bg-gradient-to-br from-background to-background-secondary/50 rounded-2xl p-5 border border-border shadow-sm relative overflow-hidden">
-                        <div className="absolute top-0 left-0 w-24 h-24 bg-accent/5 rounded-full blur-2xl -z-10" />
-                        <div className="text-sm font-medium text-foreground-tertiary mb-4">Monthly Validations</div>
-                        
-                        {isPro || isVisionary ? (
-                          <div className="flex flex-col items-center justify-center h-full pb-4">
-                            <div className="w-20 h-20 rounded-full border-4 border-primary/20 flex items-center justify-center mb-3 bg-background">
-                              <span className="text-3xl font-bold text-primary">∞</span>
-                            </div>
-                            <span className="text-foreground-secondary font-medium">Unlimited Access</span>
-                          </div>
-                        ) : (
-                          <div className="flex flex-col">
-                            <div className="flex justify-between items-end mb-2">
-                              <span className="text-3xl font-bold text-foreground">
-                                {profile?.used || 0}
-                              </span>
-                              <span className="text-foreground-secondary font-medium mb-1">
-                                / {profile?.limit || 3} used
-                              </span>
-                            </div>
-                            
-                            {/* Thick Progress Bar */}
-                            <div className="h-4 w-full bg-background rounded-full overflow-hidden border border-border mt-2 relative">
-                              <div 
-                                className={`h-full rounded-full transition-all duration-1000 relative overflow-hidden ${
-                                  isCapped ? "bg-danger" : "gradient-primary"
-                                }`}
-                                style={{ width: `${usagePercent}%` }}
-                              >
-                                {/* Shimmer effect */}
-                                <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full animate-[shimmer_2s_infinite]" />
-                              </div>
-                            </div>
-                            
-                            {isCapped && (
-                              <p className="text-xs font-semibold text-danger mt-3 bg-danger/10 p-2 rounded-lg text-center">
-                                You&apos;ve reached your limit!
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Founder Workspace / IdeaBoard */}
-                  <IdeaBoard validations={recentHistory} />
-
-                </>
-              )}
-            </div>
-          </div>
+            </>
+          )}
         </div>
       </div>
     </AuthGuard>

@@ -4,14 +4,15 @@ import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
-import { Radar, Mail, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
+import { IdeaProbeLogo } from "@/components/IdeaProbeLogo";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading, profileVerified, signInWithGoogle, signInWithEmail, signOut } = useAuth();
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(searchParams.get("email") || "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -34,10 +35,7 @@ function LoginForm() {
       
       setTimeout(() => setSuccessMsg("Account created successfully! Please check your inbox for a verification email, then log in."), 0);
     } else if (user && profileVerified && !loading && !isSubmitting) {
-      // User is already logged in AND verified — redirect to pricing.
-      // This only fires for returning users, NOT during active login flow
-      // because profileVerified is only set after we confirm the Firestore record
-      window.location.href = "/pricing";
+      window.location.href = "/dashboard";
     }
   }, [user, loading, profileVerified, router, searchParams, signOut, isSubmitting]);
 
@@ -49,9 +47,7 @@ function LoginForm() {
 
     try {
       await signInWithEmail(email, password);
-      // signInWithEmail sets profileVerified=true on success,
-      // but we also redirect explicitly here      // Successful email login
-      window.location.href = "/pricing";
+      window.location.href = "/dashboard";
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Login failed";
       if (msg.includes("account-not-found") || msg.includes("user-not-found")) {
@@ -74,12 +70,7 @@ function LoginForm() {
     setIsSubmitting(true);
     try {
       await signInWithGoogle(false);
-      // signInWithGoogle(false) only resolves successfully if:
-      // 1. Google popup succeeded
-      // 2. Firestore profile exists (user previously signed up)
-      // 3. Session cookie created
-      // 4. profileVerified set to true
-      window.location.href = "/pricing";
+      window.location.href = "/dashboard";
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "";
       if (msg.includes("popup-closed-by-user")) return;
@@ -111,34 +102,27 @@ function LoginForm() {
   }
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 right-1/4 w-[400px] h-[400px] rounded-full bg-primary/5 blur-[100px]" />
-        <div className="absolute bottom-1/4 left-1/4 w-[300px] h-[300px] rounded-full bg-accent/5 blur-[100px]" />
-      </div>
-
-      <div className="w-full max-w-md">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
-              <Radar className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-xl font-bold">IdeaProbe</span>
+    <div className="min-h-screen bg-[#EAEAE7] text-[#111111] flex items-center justify-center px-4 pt-24 pb-12">
+      <div className="w-full max-w-[380px]">
+        <div className="text-center mb-7">
+          <Link href="/" className="inline-flex items-center gap-1.5 mb-4 text-xl tracking-[-0.025em]">
+            <IdeaProbeLogo className="w-5 h-5 shrink-0" />
+            <span>
+              <span className="font-normal text-[#141414]">Idea</span>
+              <span className="font-light text-[#383B3E]">Probe</span>
+            </span>
           </Link>
-          <h1 className="text-2xl font-bold">Welcome back</h1>
-          <p className="text-foreground-secondary mt-1">
-            Sign in to continue validating ideas
+          <h1 className="text-[28px] font-normal tracking-[-0.03em] text-[#111111]">Welcome back</h1>
+          <p className="text-[#686C70] text-[13px] mt-1">
+            Sign in to open your validation dashboard
           </p>
         </div>
 
-        {/* Card */}
-        <div className="glass rounded-2xl p-8">
-          {/* Google */}
+        <div className="bg-white border border-black/[0.08] rounded-[4px] p-6 sm:p-7">
           <button
             onClick={handleGoogleLogin}
             disabled={isSubmitting}
-            className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl bg-background border border-border hover:border-border-hover transition-all duration-200 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-[2px] bg-[#EAEAE7]/60 border border-black/[0.1] hover:border-black/25 text-[#111111] text-[12px] font-medium transition-colors disabled:opacity-50 cursor-pointer"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" />
@@ -168,11 +152,12 @@ function LoginForm() {
                 <input
                   id="email"
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
                   required
-                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-foreground-tertiary focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-all"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-[2px] bg-[#EAEAE7]/50 border border-black/[0.1] text-[#111111] placeholder:text-[#6E7276] text-[13px] focus:outline-none focus:border-black/30 transition-all"
                 />
               </div>
             </div>
@@ -195,12 +180,13 @@ function LoginForm() {
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   required
                   minLength={6}
-                  className="w-full pl-10 pr-12 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-foreground-tertiary focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-all"
+                  className="w-full pl-10 pr-12 py-2.5 rounded-[2px] bg-[#EAEAE7]/50 border border-black/[0.1] text-[#111111] placeholder:text-[#6E7276] text-[13px] focus:outline-none focus:border-black/30 transition-all"
                 />
                 <button
                   type="button"
@@ -230,7 +216,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3 rounded-xl gradient-primary text-white font-semibold transition-all duration-300 hover:shadow-[0_0_20px_rgba(19,106,183,0.3)] hover:scale-[1.01] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center gap-2"
+              className="w-full py-2.5 rounded-[2px] bg-[#080808] hover:bg-[#1d1d1d] text-white text-[12px] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
               {isSubmitting ? (
                 <>

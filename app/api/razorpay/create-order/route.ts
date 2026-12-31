@@ -66,16 +66,20 @@ export async function POST(request: NextRequest) {
     const userProfile = userDoc.data();
 
     // --------------------------------------------------
-    // Parse the requested plan from the body
+    // Parse the requested plan and billing interval from the body
     // --------------------------------------------------
     let plan = "pro";
+    let isAnnual = false;
     try {
       const body = await request.json();
       if (body.plan === "visionary" || body.plan === "elite") {
         plan = "visionary";
       }
+      if (body.annual === true) {
+        isAnnual = true;
+      }
     } catch {
-      // ignore, default to pro
+      // ignore, default to pro monthly
     }
 
     // If the user is already on the requested plan or higher, prevent order
@@ -92,7 +96,10 @@ export async function POST(request: NextRequest) {
     // `receipt` is your internal reference — useful for reconciliation
     // in the Razorpay dashboard. We use the userId so we can trace
     // We pass the requested plan in `notes` so verify route knows what to upgrade them to.
-    const amountInPaise = plan === "visionary" ? 2499 * 100 : 900 * 100;
+    const amountInPaise =
+      plan === "visionary"
+        ? (isAnnual ? 19999 : 24999) * 100
+        : (isAnnual ? 750 * 12 : 900) * 100;
     const order = await razorpay.orders.create({
       amount: amountInPaise,
       currency: "INR",

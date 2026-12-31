@@ -21,7 +21,7 @@
    ============================================ */
 
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import { Navbar } from "@/components/Navbar";
@@ -34,10 +34,11 @@ import { Footer } from "@/components/Footer";
    The `variable` prop creates a CSS custom property:
    --font-inter → used in globals.css as the sans-serif font
    --font-jetbrains → used for code/mono text */
-const inter = Inter({
-  variable: "--font-inter",
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
-  display: "swap", // Show fallback font immediately, swap when loaded
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -104,7 +105,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${jakarta.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen flex flex-col antialiased">
         <AuthProvider>
@@ -113,7 +114,7 @@ export default function RootLayout({
           
           {/* <main> is the content area — it grows to fill available space
               pt-16 adds padding-top to account for the fixed navbar height */}
-          <main className="flex-1 pt-16">
+          <main className="flex-1">
             {children}
           </main>
           

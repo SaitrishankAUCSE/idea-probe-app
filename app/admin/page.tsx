@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
+import Link from "next/link";
 import { AuthGuard } from "@/components/AuthGuard";
 import {
   CheckCircle2,
@@ -29,11 +30,14 @@ interface AdminPaymentRequest {
   reviewedBy?: string;
 }
 
+type StatusFilter = "pending" | "approved" | "rejected" | "all";
+
 function AdminPaymentsContent() {
   const [requests, setRequests] = useState<AdminPaymentRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [forbidden, setForbidden] = useState(false);
+  const [filter, setFilter] = useState<StatusFilter>("pending");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
@@ -84,64 +88,142 @@ function AdminPaymentsContent() {
     }
   };
 
+  const counts = useMemo(() => {
+    const pending = requests.filter((r) => r.status === "pending").length;
+    const approved = requests.filter((r) => r.status === "approved").length;
+    const rejected = requests.filter((r) => r.status === "rejected").length;
+    const totalInr = requests
+      .filter((r) => r.status === "approved")
+      .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+    return { total: requests.length, pending, approved, rejected, totalInr };
+  }, [requests]);
+
+  const filtered = useMemo(() => {
+    if (filter === "all") return requests;
+    return requests.filter((r) => r.status === filter);
+  }, [requests, filter]);
+
   if (forbidden) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-4 text-center">
-        <ShieldAlert className="w-12 h-12 text-danger mb-4" />
-        <h1 className="text-2xl font-bold mb-2">Access Denied</h1>
-        <p className="text-foreground-secondary">
-          This page is restricted to IdeaProbe admins.
+      <div className="min-h-screen bg-[#EAEAE7] text-[#111111] flex flex-col items-center justify-center px-4 pt-20 text-center">
+        <ShieldAlert className="w-10 h-10 text-[#9E3330] mb-3" />
+        <h1 className="text-[26px] font-normal tracking-[-0.02em] mb-2">
+          Admin Access Only
+        </h1>
+        <p className="text-[13px] text-[#686C70] max-w-sm mb-6">
+          Please sign in with your admin email (<strong>saitrishankb9@gmail.com</strong>) to review payments and grant Pro access.
         </p>
+        <Link
+          href="/login"
+          className="px-5 py-2.5 rounded-[2px] bg-[#080808] text-white text-[12px] font-medium hover:bg-[#1D1D1D] transition-colors"
+        >
+          Go to Login
+        </Link>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen pt-24 pb-16 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
+    <div className="min-h-screen bg-[#EAEAE7] text-[#111111] pt-20 pb-14 px-5 sm:px-8">
+      <div className="max-w-6xl mx-auto space-y-8">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-black/[0.08]">
           <div>
-            <h1 className="text-3xl font-bold">Payment Approvals</h1>
-            <p className="text-foreground-secondary text-sm mt-1">
-              Review UPI payment screenshots and approve plan upgrades.
+            <p className="text-[11px] text-[#767E85] uppercase tracking-[0.06em] mb-1">
+              Admin Portal · UPI Payment Verification
             </p>
+            <h1 className="text-[32px] sm:text-[38px] font-normal leading-[1.06] tracking-[-0.03em]">
+              Payment <span className="text-[#767E85]">approvals</span>
+            </h1>
           </div>
-          <button
-            onClick={fetchRequests}
-            disabled={loading}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl glass border border-border hover:border-primary/40 text-sm font-medium transition-colors"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </button>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href="/dashboard"
+              className="px-3.5 h-9 rounded-[2px] border border-black/[0.12] bg-white hover:border-black/30 text-[11px] font-medium inline-flex items-center"
+            >
+              Dashboard
+            </Link>
+            <button
+              onClick={fetchRequests}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 px-4 h-9 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-[11px] font-medium cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        {/* 4 Summary Cells */}
+        <dl className="grid grid-cols-2 md:grid-cols-4 border-t border-l border-black/[0.08] bg-white/80">
+          {[
+            ["Pending review", String(counts.pending)],
+            ["Approved upgrades", String(counts.approved)],
+            ["Total requests", String(counts.total)],
+            ["Verified revenue", `₹${counts.totalInr.toLocaleString("en-IN")}`],
+          ].map(([label, val]) => (
+            <div key={label} className="p-5 border-r border-b border-black/[0.08]">
+              <dt className="text-[11px] text-[#767E85]">{label}</dt>
+              <dd className="mt-1 text-[24px] font-normal tracking-[-0.02em] tabular-nums">
+                {val}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        {/* Filter Tabs */}
+        <div className="flex flex-wrap items-center gap-2">
+          {(["pending", "approved", "rejected", "all"] as StatusFilter[]).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setFilter(tab)}
+              className={`px-3.5 h-8 rounded-[2px] text-[11px] font-medium capitalize cursor-pointer border transition-colors ${
+                filter === tab
+                  ? "bg-[#080808] text-white border-[#080808]"
+                  : "bg-white text-[#686C70] border-black/[0.1] hover:text-[#111111]"
+              }`}
+            >
+              {tab} (
+              {tab === "all"
+                ? counts.total
+                : tab === "pending"
+                ? counts.pending
+                : tab === "approved"
+                ? counts.approved
+                : counts.rejected}
+              )
+            </button>
+          ))}
         </div>
 
         {error && (
-          <div className="mb-6 p-4 rounded-xl bg-danger/10 text-danger text-sm">
+          <div className="p-4 rounded-[2px] bg-[#9E3330]/10 border border-[#9E3330]/30 text-[#9E3330] text-[12px]">
             {error}
           </div>
         )}
 
         {loading ? (
           <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            <Loader2 className="w-7 h-7 text-[#686C70] animate-spin" />
           </div>
-        ) : requests.length === 0 ? (
-          <div className="glass rounded-2xl p-12 text-center text-foreground-secondary">
-            No payment requests submitted yet.
+        ) : filtered.length === 0 ? (
+          <div className="bg-white border border-black/[0.08] rounded-[4px] p-12 text-center text-[13px] text-[#686C70]">
+            No {filter === "all" ? "" : filter} payment requests found.
           </div>
         ) : (
           <div className="space-y-4">
-            {requests.map((req) => (
+            {filtered.map((req) => (
               <div
                 key={req.id}
-                className="glass rounded-2xl p-6 border border-border flex flex-col md:flex-row gap-6"
+                className="bg-white border border-black/[0.08] rounded-[4px] p-5 flex flex-col md:flex-row gap-6"
               >
                 <button
                   type="button"
                   onClick={() => setPreviewImage(req.screenshot)}
-                  className="w-full md:w-44 h-44 rounded-xl overflow-hidden border border-border bg-black/30 flex-shrink-0 hover:opacity-90 transition-opacity"
-                  title="Click to enlarge"
+                  className="w-full md:w-44 h-44 rounded-[2px] overflow-hidden border border-black/[0.1] bg-[#EAEAE7] flex-shrink-0 hover:opacity-90 transition-opacity cursor-zoom-in"
+                  title="Click to enlarge screenshot"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -154,17 +236,17 @@ function AdminPaymentsContent() {
                 <div className="flex-1 flex flex-col justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                      <h2 className="text-lg font-bold capitalize">
+                      <h2 className="text-[18px] font-medium capitalize">
                         {req.plan} Plan{req.annual ? " (Annual)" : ""} — ₹
                         {Number(req.amount).toLocaleString("en-IN")}
                       </h2>
                       <span
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold capitalize ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[2px] text-[11px] font-medium capitalize ${
                           req.status === "approved"
-                            ? "bg-success/15 text-success"
+                            ? "bg-[#E6F6F0] text-[#206B53]"
                             : req.status === "rejected"
-                            ? "bg-danger/15 text-danger"
-                            : "bg-warning/15 text-warning"
+                            ? "bg-[#9E3330]/10 text-[#9E3330]"
+                            : "bg-amber-100 text-amber-800"
                         }`}
                       >
                         {req.status === "approved" ? (
@@ -177,16 +259,16 @@ function AdminPaymentsContent() {
                         {req.status}
                       </span>
                     </div>
-                    <p className="text-sm text-foreground-secondary">
-                      <strong className="text-foreground">{req.userName}</strong>{" "}
-                      ({req.userEmail})
+
+                    <p className="text-[13px] text-[#111111]">
+                      <strong>{req.userName}</strong> ({req.userEmail})
                     </p>
-                    <p className="text-xs text-foreground-tertiary mt-1">
+                    <p className="text-[12px] text-[#686C70] mt-1">
                       Submitted: {new Date(req.createdAt).toLocaleString()}
                       {req.utr ? ` · UTR: ${req.utr}` : " · No UTR provided"}
                     </p>
                     {req.reviewedAt && (
-                      <p className="text-xs text-foreground-tertiary mt-1">
+                      <p className="text-[11px] text-[#767E85] mt-1">
                         Reviewed: {new Date(req.reviewedAt).toLocaleString()} by{" "}
                         {req.reviewedBy}
                       </p>
@@ -194,28 +276,28 @@ function AdminPaymentsContent() {
                   </div>
 
                   {req.status === "pending" && (
-                    <div className="flex flex-wrap gap-3">
+                    <div className="flex flex-wrap gap-2.5">
                       <button
                         onClick={() => handleAction(req.id, "approve")}
                         disabled={actionLoading !== null}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-success text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity"
+                        className="inline-flex items-center gap-1.5 px-4 h-9 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-[11px] font-medium disabled:opacity-50 cursor-pointer transition-colors"
                       >
                         {actionLoading === `${req.id}-approve` ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         ) : (
-                          <CheckCircle2 className="w-4 h-4" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#7CC9B0]" />
                         )}
-                        Approve &amp; Upgrade
+                        Approve &amp; Grant {req.plan === "visionary" ? "Visionary" : "Pro"} Access
                       </button>
                       <button
                         onClick={() => handleAction(req.id, "reject")}
                         disabled={actionLoading !== null}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-danger/15 text-danger text-sm font-semibold hover:bg-danger/25 disabled:opacity-50 transition-colors"
+                        className="inline-flex items-center gap-1.5 px-4 h-9 rounded-[2px] border border-[#9E3330]/35 bg-white text-[#9E3330] text-[11px] font-medium hover:bg-[#9E3330]/5 disabled:opacity-50 cursor-pointer transition-colors"
                       >
                         {actionLoading === `${req.id}-reject` ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         ) : (
-                          <XCircle className="w-4 h-4" />
+                          <XCircle className="w-3.5 h-3.5" />
                         )}
                         Reject
                       </button>
@@ -231,13 +313,13 @@ function AdminPaymentsContent() {
       {previewImage && (
         <div
           onClick={() => setPreviewImage(null)}
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 cursor-zoom-out"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 cursor-zoom-out"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={previewImage}
             alt="Payment screenshot enlarged"
-            className="max-w-full max-h-[90vh] rounded-xl shadow-2xl"
+            className="max-w-full max-h-[90vh] rounded-[4px] shadow-2xl"
           />
         </div>
       )}

@@ -98,8 +98,8 @@ export async function POST(request: NextRequest) {
     // We pass the requested plan in `notes` so verify route knows what to upgrade them to.
     const amountInPaise =
       plan === "visionary"
-        ? (isAnnual ? 19999 : 24999) * 100
-        : (isAnnual ? 750 * 12 : 900) * 100;
+        ? (isAnnual ? 1599 : 1999) * 100
+        : (isAnnual ? 399 * 12 : 499) * 100;
     const order = await razorpay.orders.create({
       amount: amountInPaise,
       currency: "INR",

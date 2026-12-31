@@ -44,7 +44,7 @@ const plans = [
   },
   {
     name: "Pro",
-    price: "₹900",
+    price: "₹499",
     period: "/month",
     description: "For serious founders building real products",
     features: [
@@ -60,7 +60,7 @@ const plans = [
   },
   {
     name: "Visionary",
-    price: "₹24,999",
+    price: "₹1,999",
     period: "/year",
     description: "Yearly membership for power users",
     features: [

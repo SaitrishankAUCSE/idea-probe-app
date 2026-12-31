@@ -6,9 +6,9 @@ type PaidPlan = (typeof VALID_PLANS)[number];
 
 function getPlanAmount(plan: PaidPlan, annual: boolean): number {
   if (plan === "visionary") {
-    return annual ? 19999 : 24999;
+    return annual ? 1599 : 1999;
   }
-  return annual ? 750 * 12 : 900;
+  return annual ? 399 * 12 : 499;
 }
 
 export async function POST(req: NextRequest) {

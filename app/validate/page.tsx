@@ -258,17 +258,15 @@ function ValidateContent() {
           <div className="glass rounded-[4px] p-5 sm:p-7">
             {/* Usage counter */}
             <div className="flex items-center justify-between mb-4">
-              <div className="text-xs font-medium">
+              <div className="text-[11px] font-mono text-[#686C70] tabular-nums">
                 {usageInfo.plan === "visionary" || usageInfo.plan === "elite" ? (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[2px] bg-[#E6F6F0] border border-[#9EDCC7] text-[#206B53]">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Unlimited Validations</span>
-                  </div>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#EAEAE7]/70 border border-black/[0.1] text-[#111111]">
+                    Unlimited validations
+                  </span>
                 ) : usageInfo.plan === "pro" ? (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[2px] bg-[#E6F6F0] border border-[#9EDCC7] text-[#206B53]">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Pro: {usageInfo.used}/{usageInfo.limit} used today</span>
-                  </div>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#EAEAE7]/70 border border-black/[0.1] text-[#111111]">
+                    Pro · {usageInfo.used}/{usageInfo.limit} used today
+                  </span>
                 ) : (
                   <span className="text-foreground-secondary">
                     <span

@@ -327,9 +327,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     try {
       setError(null);
-      await firebaseSignOut(auth);
+      await Promise.all([
+        firebaseSignOut(auth),
+        fetch("/api/auth/session", { method: "DELETE" }),
+      ]);
+      setUser(null);
       setProfileVerified(false);
-      await fetch("/api/auth/session", { method: "DELETE" });
+      if (typeof window !== "undefined") {
+        document.body.style.transition = "opacity 220ms ease-out";
+        document.body.style.opacity = "0";
+        setTimeout(() => {
+          window.location.assign("/");
+        }, 200);
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Sign-out failed";
       setError(msg);

@@ -103,7 +103,12 @@ export function AuthGuard({ children }: AuthGuardProps) {
    * redirecting. Rendering anything would cause a content flash.
    */
   if (!user || !profileVerified) {
-    return null;
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-3 text-[#686C70] text-sm">
+        <Radar className="h-6 w-6 text-[#111111] animate-spin" />
+        <span>Redirecting...</span>
+      </div>
+    );
   }
 
   /* ── Authenticated & verified: render the protected content ── */

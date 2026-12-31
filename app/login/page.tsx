@@ -35,7 +35,11 @@ function LoginForm() {
       
       setTimeout(() => setSuccessMsg("Account created successfully! Please check your inbox for a verification email, then log in."), 0);
     } else if (user && profileVerified && !loading && !isSubmitting) {
-      window.location.href = "/dashboard";
+      const target =
+        (user.email || "").toLowerCase() === "saitrishankb9@gmail.com"
+          ? "/admin"
+          : "/dashboard";
+      window.location.href = target;
     }
   }, [user, loading, profileVerified, router, searchParams, signOut, isSubmitting]);
 
@@ -47,7 +51,11 @@ function LoginForm() {
 
     try {
       await signInWithEmail(email, password);
-      window.location.href = "/dashboard";
+      const target =
+        email.trim().toLowerCase() === "saitrishankb9@gmail.com"
+          ? "/admin"
+          : "/dashboard";
+      window.location.href = target;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Login failed";
       if (msg.includes("account-not-found") || msg.includes("user-not-found")) {

@@ -8,7 +8,7 @@ import { IdeaProbeLogo } from "@/components/IdeaProbeLogo";
 
 import { SUPPORT_EMAIL } from "@/lib/plans";
 
-const HIDDEN_ROUTES = ["/", "/login", "/signup", "/forgot-password"];
+const HIDDEN_ROUTES = ["/", "/login", "/signup", "/forgot-password", "/admin"];
 
 const footerLinks = [
   { href: "/dashboard", label: "Dashboard" },

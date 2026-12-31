@@ -71,7 +71,7 @@ export function Navbar() {
   const links = user ? authLinks : publicLinks;
   const isActive = (href: string) => pathname === href;
   const isAuthPage = authPages.includes(pathname);
-  if (pathname === "/") return null;
+  if (pathname === "/" || pathname.startsWith("/admin")) return null;
 
   const planBadge = userPlan === "visionary" || userPlan === "elite"
     ? { icon: Crown, color: "text-[#7CC9B0]", bg: "bg-[#080808] border border-black/15" }

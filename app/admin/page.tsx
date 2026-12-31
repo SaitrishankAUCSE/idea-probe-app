@@ -3,6 +3,8 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { AuthGuard } from "@/components/AuthGuard";
+import { useAuth } from "@/lib/auth-context";
+import { IdeaProbeLogo } from "@/components/IdeaProbeLogo";
 import {
   CheckCircle2,
   XCircle,
@@ -11,6 +13,7 @@ import {
   Clock,
   RefreshCw,
   ImageOff,
+  LogOut,
 } from "lucide-react";
 import { formatDateIN } from "@/lib/normalize-validation";
 
@@ -35,6 +38,7 @@ interface AdminPaymentRequest {
 type StatusFilter = "pending" | "approved" | "rejected" | "all";
 
 function AdminPaymentsContent() {
+  const { user, signOut } = useAuth();
   const [requests, setRequests] = useState<AdminPaymentRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -133,13 +137,54 @@ function AdminPaymentsContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#EAEAE7] text-[#111111] pt-20 pb-14 px-5 sm:px-8">
+    <div className="min-h-screen bg-[#EAEAE7] text-[#111111]">
+      {/* Dedicated Admin Header */}
+      <header className="border-b border-black/[0.08] bg-[#EAEAE7]/95 backdrop-blur-md sticky top-0 z-40">
+        <div className="max-w-6xl mx-auto h-14 px-5 sm:px-8 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link href="/admin" className="inline-flex items-center gap-1.5 text-[17px] tracking-[-0.025em]">
+              <IdeaProbeLogo className="w-[18px] h-[18px]" />
+              <span>
+                <span className="font-normal text-[#141414]">Idea</span>
+                <span className="font-light text-[#383B3E]">Probe</span>
+              </span>
+            </Link>
+            <span className="px-2 py-0.5 rounded-[2px] bg-[#080808] text-white text-[10px] font-mono uppercase tracking-wider">
+              Admin Portal
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            {user?.email && (
+              <span className="hidden sm:inline text-[11px] font-mono text-[#686C70]">
+                {user.email}
+              </span>
+            )}
+            <Link
+              href="/dashboard"
+              className="px-3 h-8 rounded-[2px] border border-black/[0.12] bg-white hover:border-black/30 text-[11px] font-medium inline-flex items-center"
+            >
+              User Dashboard
+            </Link>
+            <button
+              type="button"
+              onClick={signOut}
+              className="inline-flex items-center gap-1.5 px-3 h-8 rounded-[2px] border border-black/[0.12] bg-white hover:border-[#9E3330] text-[11px] font-medium text-[#9E3330] cursor-pointer transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Sign out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="py-10 px-5 sm:px-8">
       <div className="max-w-6xl mx-auto space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-black/[0.08]">
           <div>
             <p className="text-[11px] text-[#767E85] uppercase tracking-[0.06em] mb-1">
-              Admin Portal · UPI Payment Verification
+              UPI Payment Verification
             </p>
             <h1 className="text-[32px] sm:text-[38px] font-normal leading-[1.06] tracking-[-0.03em]">
               Payment <span className="text-[#767E85]">approvals</span>
@@ -147,12 +192,6 @@ function AdminPaymentsContent() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Link
-              href="/dashboard"
-              className="px-3.5 h-9 rounded-[2px] border border-black/[0.12] bg-white hover:border-black/30 text-[11px] font-medium inline-flex items-center"
-            >
-              Dashboard
-            </Link>
             <button
               onClick={fetchRequests}
               disabled={loading}
@@ -319,6 +358,7 @@ function AdminPaymentsContent() {
             ))}
           </div>
         )}
+      </div>
       </div>
 
       {previewImage && (

@@ -64,6 +64,29 @@ export default function ResultsPage({
 
   const [validation, setValidation] = useState<ValidationDoc | null>(null);
   const [userPlan, setUserPlan] = useState<string>("free");
+  const [activeTab, setActiveTab] = useState<"all" | "scores" | "competitors" | "risks" | "roadmap">("all");
+  const [checkedSteps, setCheckedSteps] = useState<number[]>([]);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(`ideaprobe_steps_${id}`);
+      if (saved) setCheckedSteps(JSON.parse(saved));
+    } catch {
+      // ignore
+    }
+  }, [id]);
+
+  const toggleStep = (idx: number) => {
+    setCheckedSteps((prev) => {
+      const next = prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx];
+      try {
+        localStorage.setItem(`ideaprobe_steps_${id}`, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [generatingPDF, setGeneratingPDF] = useState(false);
@@ -290,7 +313,64 @@ export default function ResultsPage({
                 </div>
               </motion.div>
 
+              {/* Interactive Quick-Scan Verdict & Tabs */}
+              <div className="space-y-4" data-html2canvas-ignore>
+                <div className="bg-white border border-black/[0.08] rounded-[4px] p-4 flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`px-3 py-1 rounded-[2px] text-[11px] font-medium uppercase tracking-wider ${
+                        validation.result.overallScore >= 70
+                          ? "bg-[#E6F6F0] text-[#206B53]"
+                          : validation.result.overallScore >= 45
+                          ? "bg-amber-100 text-amber-800"
+                          : "bg-[#9E3330]/10 text-[#9E3330]"
+                      }`}
+                    >
+                      {validation.result.overallScore >= 70
+                        ? "Strong Go"
+                        : validation.result.overallScore >= 45
+                        ? "Pivot Recommended"
+                        : "High Risk · Rethink"}
+                    </span>
+                    <span className="text-[12px] text-[#686C70]">
+                      {validation.result.competition.competitors.length} competitors ·{" "}
+                      {validation.result.riskAssessment.risks.length} risks ·{" "}
+                      {validation.result.nextSteps.length} action steps
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-[#767E85] font-mono">
+                    {checkedSteps.length}/{validation.result.nextSteps.length} steps done
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Report sections">
+                  {[
+                    { key: "all", label: "All Sections" },
+                    { key: "scores", label: "Scores & Radar" },
+                    { key: "competitors", label: `Competitors (${validation.result.competition.competitors.length})` },
+                    { key: "risks", label: `Risks (${validation.result.riskAssessment.risks.length})` },
+                    { key: "roadmap", label: "Roadmap & Pivots" },
+                  ].map((t) => (
+                    <button
+                      key={t.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === t.key}
+                      onClick={() => setActiveTab(t.key as typeof activeTab)}
+                      className={`px-3.5 h-8 rounded-[2px] text-[11px] font-medium cursor-pointer border transition-colors ${
+                        activeTab === t.key
+                          ? "bg-[#080808] text-white border-[#080808]"
+                          : "bg-white text-[#686C70] border-black/[0.1] hover:text-[#111111]"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Overall Score + Radar Chart */}
+              {(activeTab === "all" || activeTab === "scores") && (
               <motion.div variants={itemVariants} className="grid md:grid-cols-2 gap-6">
                 <div className="glass-light rounded-2xl p-8 flex flex-col items-center justify-center border border-white/5 relative overflow-hidden">
                   <div className="absolute top-0 right-0 w-full h-full bg-primary/5 -z-10" />
@@ -313,6 +393,7 @@ export default function ResultsPage({
                   <RadarChart data={prepareChartData()} />
                 </div>
               </motion.div>
+              )}
 
               {/* Startup Archetype (NEW) */}
               {validation.result.startupArchetype && (
@@ -342,7 +423,7 @@ export default function ResultsPage({
               )}
 
               {/* Opportunities (NEW) */}
-              {validation.result.opportunities && validation.result.opportunities.list.length > 0 && (
+              {(activeTab === "all" || activeTab === "roadmap") && validation.result.opportunities && validation.result.opportunities.list.length > 0 && (
                 <motion.div variants={itemVariants} className="glass rounded-2xl p-6 sm:p-8 border border-success/20 relative overflow-hidden">
                   <div className="absolute top-0 right-0 w-32 h-32 bg-success/10 rounded-full blur-[50px] pointer-events-none" />
                   <h2 className="text-xl font-bold mb-4 flex items-center gap-2 relative z-10">
@@ -378,6 +459,7 @@ export default function ResultsPage({
               )}
 
               {/* Dimension Scores */}
+              {(activeTab === "all" || activeTab === "scores") && (
               <motion.div variants={itemVariants} className="glass rounded-2xl p-6 sm:p-8">
                 <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
                   <TrendingUp className="w-5 h-5 text-primary" />
@@ -425,9 +507,10 @@ export default function ResultsPage({
                   )}
                 </div>
               </motion.div>
+              )}
 
               {/* Competitors */}
-              {validation.result.competition.competitors.length > 0 && (
+              {(activeTab === "all" || activeTab === "competitors") && validation.result.competition.competitors.length > 0 && (
                 <motion.div variants={itemVariants}>
                   <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
                     <Swords className="w-5 h-5 text-warning" />
@@ -450,7 +533,7 @@ export default function ResultsPage({
               )}
 
               {/* Risk Assessment */}
-              {validation.result.riskAssessment.risks.length > 0 && (
+              {(activeTab === "all" || activeTab === "risks") && validation.result.riskAssessment.risks.length > 0 && (
                 <motion.div variants={itemVariants}>
                   <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
                     <AlertTriangle className="w-5 h-5 text-danger" />
@@ -473,6 +556,7 @@ export default function ResultsPage({
               )}
 
               {/* Recommendation */}
+              {(activeTab === "all" || activeTab === "roadmap") && (
               <motion.div variants={itemVariants} className="glass rounded-2xl p-6 sm:p-8 border border-primary/20">
                 <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
                   <Lightbulb className="w-5 h-5 text-warning" />
@@ -482,9 +566,10 @@ export default function ResultsPage({
                   {validation.result.recommendation}
                 </p>
               </motion.div>
+              )}
 
               {/* SWOT Analysis (Elite Exclusive) */}
-              {validation.result.swotAnalysis && (
+              {(activeTab === "all" || activeTab === "roadmap") && validation.result.swotAnalysis && (
                 <motion.div variants={itemVariants} className="space-y-6">
                   <h2 className="text-xl font-bold flex items-center gap-2">
                     <TrendingUp className="w-5 h-5 text-primary" />
@@ -542,27 +627,48 @@ export default function ResultsPage({
                 </motion.div>
               )}
 
-              {/* Next Steps */}
-              {validation.result.nextSteps.length > 0 && (
+              {/* Next Steps (Interactive Checklist) */}
+              {(activeTab === "all" || activeTab === "roadmap") && validation.result.nextSteps.length > 0 && (
                 <motion.div variants={itemVariants} className="glass rounded-2xl p-6 sm:p-8">
-                  <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-                    <Rocket className="w-5 h-5 text-success" />
-                    Next Steps
-                  </h2>
-                  <ol className="space-y-3">
-                    {validation.result.nextSteps.map((step, index) => (
-                      <li
-                        key={index}
-                        className="flex items-start gap-3"
-                      >
-                        <span className="flex-shrink-0 w-7 h-7 rounded-lg gradient-primary text-white text-sm font-bold flex items-center justify-center">
-                          {index + 1}
-                        </span>
-                        <span className="text-foreground-secondary pt-0.5">
-                          {step}
-                        </span>
-                      </li>
-                    ))}
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-xl font-bold flex items-center gap-2">
+                      <Rocket className="w-5 h-5 text-success" />
+                      Interactive Action Roadmap
+                    </h2>
+                    <span className="text-xs font-mono text-foreground-tertiary">
+                      {checkedSteps.length}/{validation.result.nextSteps.length} completed
+                    </span>
+                  </div>
+                  <ol className="space-y-2.5">
+                    {validation.result.nextSteps.map((step, index) => {
+                      const done = checkedSteps.includes(index);
+                      return (
+                        <li key={index}>
+                          <button
+                            type="button"
+                            onClick={() => toggleStep(index)}
+                            className={`w-full text-left flex items-start gap-3 p-3 rounded-[4px] border transition-colors cursor-pointer ${
+                              done
+                                ? "bg-[#E6F6F0]/60 border-[#9EDCC7] text-[#206B53]"
+                                : "bg-[#EAEAE7]/40 border-black/[0.08] hover:border-black/25 text-foreground"
+                            }`}
+                          >
+                            <span
+                              className={`flex-shrink-0 w-6 h-6 rounded-[2px] text-xs font-bold flex items-center justify-center transition-colors ${
+                                done
+                                  ? "bg-[#206B53] text-white"
+                                  : "bg-[#080808] text-white"
+                              }`}
+                            >
+                              {done ? "✓" : index + 1}
+                            </span>
+                            <span className={`text-sm pt-0.5 ${done ? "line-through opacity-75" : "text-foreground-secondary"}`}>
+                              {step}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ol>
                 </motion.div>
               )}

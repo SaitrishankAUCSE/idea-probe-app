@@ -32,8 +32,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
+import { generateReportPDF } from "@/lib/pdf-report";
 import { motion, Variants } from "framer-motion";
 
 const containerVariants = {
@@ -220,49 +219,23 @@ export default function ResultsPage({
 
   const handleDownloadPDF = async () => {
     if (userPlan === "free") {
-      showToast("PDF Reports require Pro or Visionary");
+      showToast("PDF export is a Pro/Visionary feature");
       router.push("/pricing");
+      return;
+    }
+    if (!validation) {
+      showToast("Report is still loading");
       return;
     }
 
     setGeneratingPDF(true);
-    const element = document.getElementById("report-content");
-    if (!element) {
-      setGeneratingPDF(false);
-      return;
-    }
-
     try {
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      const canvas = await html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: "#EAEAE7",
-      });
-      const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF("p", "mm", "a4");
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const imgWidth = pageWidth;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-      let heightLeft = imgHeight;
-      let position = 0;
-      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
-
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
-      }
-
-      pdf.save(`IdeaProbe-Report-${id}.pdf`);
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      generateReportPDF(validation);
       showToast("PDF downloaded");
     } catch (err) {
       console.error("Failed to generate PDF", err);
-      showToast("Failed to generate PDF");
+      showToast("Failed to generate PDF. Please try again.");
     } finally {
       setGeneratingPDF(false);
     }
@@ -818,6 +791,14 @@ export default function ResultsPage({
                   </ol>
                 </motion.div>
               )}
+
+              {/* Methodology & Estimate Note */}
+              <div className="bg-white border border-black/[0.08] rounded-[4px] p-5 text-xs text-[#686C70] leading-relaxed">
+                <strong className="text-[#111111] uppercase tracking-wider font-mono text-[10px] block mb-1">
+                  Methodology &amp; Estimates
+                </strong>
+                Scores, market size figures, and competitor summaries are structured AI estimates based on your idea description and stated assumptions. Verify demand directly with target customers before committing capital.
+              </div>
 
               {/* Validate another idea CTA */}
               <motion.div variants={itemVariants} className="text-center pt-4 pb-8" data-html2canvas-ignore>

@@ -21,6 +21,7 @@
 
 import { GoogleGenAI, Type } from "@google/genai";
 import type { ValidationResult } from "@/types";
+import { normalizeValidationResult, validateReportQuality } from "./normalize-validation";
 
 // Initialize the Gemini client (server-side only)
 const ai = new GoogleGenAI({
@@ -226,7 +227,18 @@ ${JSON.stringify(validationSchema, null, 2)}`;
   const config = {
     systemInstruction: systemPrompt,
     temperature: 0.2,
+    responseMimeType: "application/json",
+    responseSchema: validationSchema,
   };
+
+  const retryPrompt = `Analyze this startup idea and return a complete JSON report matching the schema.
+Startup idea: """${ideaDescription}"""
+Requirements:
+- Provide varied, realistic integer scores (0-10) for each dimension and computed overallScore (0-100).
+- Include at least 3 real competitors or clearly labelled general alternatives (use "" for url if no verified URL).
+- Include at least 3 specific risks with concrete mitigations.
+- Include at least 5 time-bound next steps.
+- Provide realistic bottom-up market estimates tailored to the target geography and segment, showing the calculation.`;
 
   function extractJsonPayload(text: string): string {
     const trimmed = text.trim();
@@ -252,43 +264,62 @@ ${JSON.stringify(validationSchema, null, 2)}`;
     }
   }
 
-  // Retry helper with exponential backoff
-  async function callWithRetry(modelName: string, maxRetries: number = 3): Promise<ValidationResult> {
+  // Retry helper with quality validation and simpler fallback prompt
+  async function callWithRetry(modelName: string, maxRetries: number = 2): Promise<ValidationResult> {
+    let lastError: Error | null = null;
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
         ensureApiKey();
+        const promptToUse = attempt === 0 ? contentPrompt : retryPrompt;
         const response = await ai.models.generateContent({
           model: modelName,
-          contents: contentPrompt,
+          contents: promptToUse,
           config,
         });
         if (!response.text) {
           const reason = response.candidates?.[0]?.finishReason || "Unknown reason";
-          throw new Error(`Empty response from Gemini. Finish reason: ${reason}. Raw: ${JSON.stringify(response)}`);
+          throw new Error(`Empty response from Gemini. Finish reason: ${reason}.`);
         }
-        
+
         const extractedText = extractJsonPayload(response.text);
+        let parsed: unknown;
         try {
-          return JSON.parse(extractedText) as ValidationResult;
+          parsed = JSON.parse(extractedText);
         } catch (parseErr: unknown) {
-          console.error(`[IdeaProbe] JSON parse failed on attempt ${attempt + 1}:`, (parseErr as Error).message);
           throw new Error(`JSON_PARSE_FAILED: ${(parseErr as Error).message}`);
         }
+
+        const normalized = normalizeValidationResult(parsed);
+        const quality = validateReportQuality(normalized);
+        if (!quality.valid) {
+          throw new Error(`REPORT_QUALITY_FAILED: ${quality.reason}`);
+        }
+
+        return normalized;
       } catch (err: unknown) {
         const errMsg = err instanceof Error ? err.message : String(err);
-        const isNetworkRetryable = errMsg.includes("503") || errMsg.includes("UNAVAILABLE") || errMsg.includes("high demand") || errMsg.includes("overloaded");
-        const isParseRetryable = errMsg.includes("JSON_PARSE_FAILED");
+        lastError = err instanceof Error ? err : new Error(errMsg);
+        const isRetryable =
+          errMsg.includes("503") ||
+          errMsg.includes("UNAVAILABLE") ||
+          errMsg.includes("high demand") ||
+          errMsg.includes("overloaded") ||
+          errMsg.includes("JSON_PARSE_FAILED") ||
+          errMsg.includes("REPORT_QUALITY_FAILED") ||
+          errMsg.includes("Empty response");
 
-        if ((isNetworkRetryable || isParseRetryable) && attempt < maxRetries) {
-          const delay = isParseRetryable ? 1000 : Math.pow(2, attempt + 1) * 1000;
-          console.warn(`[IdeaProbe] Gemini ${modelName} attempt ${attempt + 1} failed (${isParseRetryable ? "Parse Error" : "Network Error"}). Retrying in ${delay / 1000}s...`);
-          await new Promise(resolve => setTimeout(resolve, delay));
+        if (isRetryable && attempt < maxRetries) {
+          const delay = errMsg.includes("503") ? Math.pow(2, attempt + 1) * 1000 : 800;
+          console.warn(
+            `[IdeaProbe] Gemini ${modelName} attempt ${attempt + 1} failed (${errMsg}). Retrying in ${delay}ms...`
+          );
+          await new Promise((resolve) => setTimeout(resolve, delay));
           continue;
         }
-        throw err; // Non-retryable or exhausted retries
+        throw lastError;
       }
     }
-    throw new Error("Max retries exhausted");
+    throw lastError || new Error("REPORT_GENERATION_FAILED");
   }
 
   // Try primary model first, then fallback if it keeps failing

@@ -83,16 +83,8 @@ function SignupForm() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-[80vh] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-primary animate-spin" />
-      </div>
-    );
-  }
-
   // Already authenticated and verified — show spinner while redirect happens
-  if (user && profileVerified) {
+  if (!loading && user && profileVerified) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />

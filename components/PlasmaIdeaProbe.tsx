@@ -687,6 +687,7 @@ interface PaymentCardProps {
   holderName?: string;
   isLoggedIn?: boolean;
   authLoading?: boolean;
+  planLoading?: boolean;
 }
 
 const PaymentCard: React.FC<PaymentCardProps> = ({
@@ -694,6 +695,7 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
   holderName = 'STARTUP VALIDATOR',
   isLoggedIn = false,
   authLoading = false,
+  planLoading = false,
 }) => {
   const router = useRouter();
   const cardRef = useRef<HTMLAnchorElement | null>(null);
@@ -703,9 +705,9 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
 
   const active = isHovered || isLocked;
 
-  const isPaid = isLoggedIn && (plan === 'pro' || plan === 'elite' || plan === 'visionary');
-  const tierLabel = authLoading
-    ? 'VERIFYING SESSION'
+  const isPaid = isLoggedIn && !planLoading && (plan === 'pro' || plan === 'elite' || plan === 'visionary');
+  const tierLabel = authLoading || (isLoggedIn && planLoading)
+    ? 'LOADING PLAN...'
     : !isLoggedIn
       ? 'IDEAPROBE ACCESS'
       : plan === 'visionary' || plan === 'elite'
@@ -720,13 +722,15 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
       : plan === 'pro'
         ? '••••  ••••  ••••  0010'
         : '••••  ••••  ••••  0003';
-  const quotaLabel = !isLoggedIn
-    ? '3 FREE / DAY'
-    : plan === 'visionary' || plan === 'elite'
-      ? 'UNLIMITED'
-      : plan === 'pro'
-        ? '10 / DAY'
-        : '3 / DAY';
+  const quotaLabel = authLoading || (isLoggedIn && planLoading)
+    ? '...'
+    : !isLoggedIn
+      ? '3 FREE / DAY'
+      : plan === 'visionary' || plan === 'elite'
+        ? 'UNLIMITED'
+        : plan === 'pro'
+          ? '10 / DAY'
+          : '3 / DAY';
 
   const handlePointerMove = (e: React.PointerEvent<HTMLAnchorElement>) => {
     const el = cardRef.current;
@@ -1533,21 +1537,31 @@ const AccessSection: React.FC = () => {
 
 export const HomeLanding: React.FC<HomeLandingProps> = ({ className }) => {
   const emailInputRef = useRef<HTMLInputElement | null>(null);
-  const { user, loading, profileVerified } = useAuth();
+  const { user, loading } = useAuth();
   const [plan, setPlan] = useState<'free' | 'pro' | 'elite' | 'visionary'>('free');
+  const [planLoading, setPlanLoading] = useState(false);
 
   useEffect(() => {
-    if (!user || !profileVerified) {
+    if (!user) {
       setPlan('free');
+      setPlanLoading(false);
       return;
     }
+    let cancelled = false;
+    setPlanLoading(true);
     fetch('/api/usage')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d?.plan) setPlan(d.plan);
+        if (!cancelled && d?.plan) setPlan(d.plan);
       })
-      .catch(() => { });
-  }, [user, profileVerified]);
+      .catch(() => { })
+      .finally(() => {
+        if (!cancelled) setPlanLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const holderName =
     user?.displayName || user?.email?.split('@')[0] || 'STARTUP VALIDATOR';
@@ -1590,6 +1604,7 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ className }) => {
               holderName={holderName}
               isLoggedIn={Boolean(user)}
               authLoading={loading}
+              planLoading={planLoading}
             />
           </main>
         </div>

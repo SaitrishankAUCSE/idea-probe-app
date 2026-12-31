@@ -393,6 +393,12 @@ export default function PricingPage() {
                   {copiedUpi ? <CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> : <Copy className="w-4 h-4" />}
                 </button>
               </div>
+              <p className="text-xs text-[#686C70] mt-3">
+                Questions or refund support:{" "}
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#111111] underline">
+                  {SUPPORT_EMAIL}
+                </a>
+              </p>
             </div>
           </div>
         </div>
@@ -534,6 +540,12 @@ export default function PricingPage() {
                       "Submit Payment Proof for Approval"
                     )}
                   </button>
+                  <p className="text-[11px] text-center text-[#686C70]">
+                    Payment help:{" "}
+                    <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#111111] underline">
+                      {SUPPORT_EMAIL}
+                    </a>
+                  </p>
                 </form>
               </>
             )}

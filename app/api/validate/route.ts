@@ -90,15 +90,15 @@ export async function POST(req: NextRequest) {
       );
     }
     
-    if (errorMessage.includes("JSON_PARSE_FAILED")) {
+    if (errorMessage.includes("JSON_PARSE_FAILED") || errorMessage.includes("REPORT_QUALITY_FAILED") || errorMessage.includes("REPORT_GENERATION_FAILED") || errorMessage.includes("Empty response")) {
       return NextResponse.json(
-        { error: "AI returned invalid format: " + errorMessage.replace("JSON_PARSE_FAILED: ", "") },
-        { status: 500 }
+        { error: "Report generation failed. Your validation was not used. Please try again." },
+        { status: 502 }
       );
     }
     
     return NextResponse.json(
-      { error: `Internal Error: ${errorMessage}` },
+      { error: "Report generation failed. Your validation was not used. Please try again." },
       { status: 500 }
     );
   }

@@ -219,6 +219,64 @@ export function normalizeValidationResult(raw: unknown): ValidationResult {
   return normalized;
 }
 
+export function validateReportQuality(result: ValidationResult): {
+  valid: boolean;
+  reason?: string;
+} {
+  const rec = (result.recommendation || "").trim();
+  const marketAnalysis = (result.marketSize?.analysis || "").trim();
+  const badPhrases = [
+    "analysis summary unavailable",
+    "was not provided",
+    "not available",
+  ];
+
+  const recLower = rec.toLowerCase();
+  const marketLower = marketAnalysis.toLowerCase();
+
+  if (!rec || rec.length < 30 || badPhrases.some((p) => recLower.includes(p))) {
+    return { valid: false, reason: "Missing or placeholder executive recommendation." };
+  }
+
+  if (
+    !marketAnalysis ||
+    marketAnalysis.length < 30 ||
+    badPhrases.some((p) => marketLower.includes(p))
+  ) {
+    return { valid: false, reason: "Missing or placeholder market analysis." };
+  }
+
+  const competitorsCount = result.competition?.competitors?.length ?? 0;
+  const risksCount = result.riskAssessment?.risks?.length ?? 0;
+  const stepsCount = result.nextSteps?.length ?? 0;
+
+  if (competitorsCount < 3) {
+    return { valid: false, reason: `Insufficient competitors (${competitorsCount} < 3).` };
+  }
+  if (risksCount < 3) {
+    return { valid: false, reason: `Insufficient risks (${risksCount} < 3).` };
+  }
+  if (stepsCount < 3) {
+    return { valid: false, reason: `Insufficient action steps (${stepsCount} < 3).` };
+  }
+
+  const dimScores = [
+    result.marketSize?.score,
+    result.competition?.score,
+    result.riskAssessment?.score,
+    result.feasibility?.score,
+    result.uniqueness?.score,
+    result.scalability?.score,
+  ].filter((s): s is number => typeof s === "number");
+
+  const allSameScore = dimScores.length >= 5 && new Set(dimScores).size === 1;
+  if (allSameScore && dimScores[0] === 5) {
+    return { valid: false, reason: "All dimension scores defaulted to 5/10." };
+  }
+
+  return { valid: true };
+}
+
 export function normalizeValidationDoc(raw: unknown): ValidationDoc {
   const d = (raw && typeof raw === "object" ? raw : {}) as Record<string, any>;
   return {

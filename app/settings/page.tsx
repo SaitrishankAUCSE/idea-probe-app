@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { AuthGuard } from "@/components/AuthGuard";
 import { useAuth } from "@/lib/auth-context";
 import { PLANS, SUPPORT_EMAIL, normalizePlanId } from "@/lib/plans";
 import { auth } from "@/lib/firebase";
-import { deleteUser, sendPasswordResetEmail } from "firebase/auth";
+import { deleteUser, sendPasswordResetEmail, updateProfile } from "firebase/auth";
 import {
   User,
   KeyRound,
@@ -15,11 +15,20 @@ import {
   Loader2,
   CheckCircle2,
   AlertTriangle,
+  RotateCcw,
 } from "lucide-react";
 
 function SettingsContent() {
   const { user, signOut } = useAuth();
-  const [planName, setPlanName] = useState("Free");
+  const [planName, setPlanName] = useState<string | null>(null);
+  const [planLoading, setPlanLoading] = useState(true);
+  const [planError, setPlanError] = useState("");
+
+  const [displayName, setDisplayName] = useState(user?.displayName || "");
+  const [savingName, setSavingName] = useState(false);
+  const [nameSaved, setNameSaved] = useState(false);
+  const [nameError, setNameError] = useState("");
+
   const [resetSending, setResetSending] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [resetError, setResetError] = useState("");
@@ -30,16 +39,53 @@ function SettingsContent() {
   const isEmailProvider = user?.providerData?.some((p) => p.providerId === "password");
 
   useEffect(() => {
+    if (user?.displayName) {
+      setDisplayName(user.displayName);
+    }
+  }, [user?.displayName]);
+
+  const loadPlan = useCallback(async () => {
     if (!user) return;
-    fetch("/api/usage")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.plan) {
-          setPlanName(PLANS[normalizePlanId(d.plan)].name);
-        }
-      })
-      .catch(() => {});
+    setPlanLoading(true);
+    setPlanError("");
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const r = await fetch("/api/usage", { signal: controller.signal });
+      if (!r.ok) {
+        throw new Error(`HTTP ${r.status}`);
+      }
+      const d = await r.json();
+      setPlanName(PLANS[normalizePlanId(d?.plan)].name);
+    } catch {
+      setPlanError("Could not load plan details.");
+    } finally {
+      clearTimeout(timer);
+      setPlanLoading(false);
+    }
   }, [user]);
+
+  useEffect(() => {
+    loadPlan();
+  }, [loadPlan]);
+
+  const handleSaveName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = displayName.trim();
+    if (!trimmed || !auth.currentUser) return;
+    setSavingName(true);
+    setNameError("");
+    setNameSaved(false);
+    try {
+      await updateProfile(auth.currentUser, { displayName: trimmed });
+      setNameSaved(true);
+      setTimeout(() => setNameSaved(false), 3000);
+    } catch {
+      setNameError("Failed to update display name.");
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   const handlePasswordReset = async () => {
     if (!user?.email) return;
@@ -89,30 +135,73 @@ function SettingsContent() {
         </div>
 
         {/* Profile Info */}
-        <div className="bg-white border border-black/[0.08] rounded-[4px] p-6 space-y-4">
+        <div className="bg-white border border-black/[0.08] rounded-[4px] p-6 space-y-5">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <User className="w-4 h-4" />
             Profile Details
           </div>
-          <div className="grid sm:grid-cols-3 gap-4 text-sm pt-2">
-            <div>
-              <p className="text-[11px] font-mono uppercase text-[#767E85]">Name</p>
-              <p className="font-medium mt-0.5">{user?.displayName || "—"}</p>
-            </div>
+
+          <div className="grid sm:grid-cols-2 gap-4 text-sm">
             <div>
               <p className="text-[11px] font-mono uppercase text-[#767E85]">Email</p>
-              <p className="font-medium mt-0.5 break-all">{user?.email || "—"}</p>
+              <p className="font-medium mt-1 break-all">{user?.email || "—"}</p>
             </div>
             <div>
               <p className="text-[11px] font-mono uppercase text-[#767E85]">Current Plan</p>
-              <p className="font-medium mt-0.5">
-                {planName}{" "}
-                <Link href="/billing" className="text-xs underline ml-1 text-[#686C70] hover:text-[#111111]">
-                  Manage
-                </Link>
-              </p>
+              {planLoading ? (
+                <div className="mt-1.5 h-5 w-28 rounded-[2px] bg-[#EAEAE7] animate-pulse" />
+              ) : planError ? (
+                <div className="mt-1 flex items-center gap-2">
+                  <span className="text-xs text-[#9E3330]">{planError}</span>
+                  <button
+                    type="button"
+                    onClick={loadPlan}
+                    className="inline-flex items-center gap-1 text-xs underline text-[#111111] cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Retry
+                  </button>
+                </div>
+              ) : (
+                <p className="font-medium mt-1">
+                  {planName}{" "}
+                  <Link href="/billing" className="text-xs underline ml-1 text-[#686C70] hover:text-[#111111]">
+                    Manage
+                  </Link>
+                </p>
+              )}
             </div>
           </div>
+
+          <form onSubmit={handleSaveName} className="pt-3 border-t border-black/[0.06] space-y-2.5">
+            <label htmlFor="settings-display-name" className="block text-[11px] font-mono uppercase text-[#767E85]">
+              Display Name
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                id="settings-display-name"
+                type="text"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="Your name"
+                className="flex-1 px-3 h-9 rounded-[2px] bg-white border border-black/[0.12] text-sm focus:outline-none focus:border-[#080808]"
+              />
+              <button
+                type="submit"
+                disabled={savingName || !displayName.trim()}
+                className="px-4 h-9 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-xs font-medium disabled:opacity-40 cursor-pointer"
+              >
+                {savingName ? "Saving..." : "Save Name"}
+              </button>
+            </div>
+            {nameSaved && (
+              <p className="text-xs text-[#206B53] inline-flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Display name updated
+              </p>
+            )}
+            {nameError && <p className="text-xs text-[#9E3330]">{nameError}</p>}
+          </form>
         </div>
 
         {/* Password */}

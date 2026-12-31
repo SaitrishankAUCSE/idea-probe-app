@@ -66,11 +66,21 @@ async function createSessionCookie(user: User): Promise<void> {
   }
 }
 
-/* ── Helper: check if Firestore profile exists ─────────── */
+/* ── Helper: check if Firestore profile exists (with 4s timeout) ─────────── */
 async function checkProfileExists(uid: string): Promise<boolean> {
   const userRef = doc(db, "users", uid);
-  const userSnap = await getDoc(userRef);
-  return userSnap.exists();
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000));
+  const snap = await Promise.race([getDoc(userRef), timeout]);
+  if (snap === null) {
+    // Fallback to fast server session check if Firestore client stream is slow
+    try {
+      const res = await fetch("/api/usage");
+      return res.ok;
+    } catch {
+      return true;
+    }
+  }
+  return snap.exists();
 }
 
 /* ── Helper: create Firestore profile ──────── */
@@ -126,7 +136,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const skipAutoVerifyRef = useRef(false);
 
   useEffect(() => {
+    let resolved = false;
+    const safetyTimer = setTimeout(() => {
+      if (!resolved) {
+        setLoading(false);
+      }
+    }, 4000);
+
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      resolved = true;
+      clearTimeout(safetyTimer);
       if (firebaseUser) {
         // If an explicit login/signup handler is running, let it manage state.
         // Don't do a competing Firestore check here.
@@ -162,7 +181,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setLoading(false);
     });
-    return unsubscribe;
+    return () => {
+      clearTimeout(safetyTimer);
+      unsubscribe();
+    };
   }, []);
 
   /* ── Google Sign-In ──────────────────────── */

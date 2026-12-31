@@ -70,10 +70,16 @@ function AdminPaymentsContent() {
     fetchRequests();
   }, [fetchRequests]);
 
-  const handleAction = async (id: string, action: "approve" | "reject") => {
-    setActionLoading(`${id}-${action}`);
+  const handleAction = async (reqItem: AdminPaymentRequest, action: "approve" | "reject") => {
+    if (action === "approve") {
+      const ok = window.confirm(
+        `Approve ${reqItem.plan.toUpperCase()} lifetime access for ${reqItem.userEmail}?\nAmount: ₹${Number(reqItem.amount).toLocaleString("en-IN")}\nSubmitted: ${formatDateIN(reqItem.createdAt)}\nUTR: ${reqItem.utr || "None"}`
+      );
+      if (!ok) return;
+    }
+    setActionLoading(`${reqItem.id}-${action}`);
     try {
-      const res = await fetch(`/api/admin/payments/${id}`, {
+      const res = await fetch(`/api/admin/payments/${reqItem.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action }),
@@ -283,7 +289,7 @@ function AdminPaymentsContent() {
                   {req.status === "pending" && (
                     <div className="flex flex-wrap gap-2.5">
                       <button
-                        onClick={() => handleAction(req.id, "approve")}
+                        onClick={() => handleAction(req, "approve")}
                         disabled={actionLoading !== null}
                         className="inline-flex items-center gap-1.5 px-4 h-9 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-[11px] font-medium disabled:opacity-50 cursor-pointer transition-colors"
                       >
@@ -295,7 +301,7 @@ function AdminPaymentsContent() {
                         Approve &amp; Grant {req.plan === "visionary" ? "Visionary" : "Pro"} Access
                       </button>
                       <button
-                        onClick={() => handleAction(req.id, "reject")}
+                        onClick={() => handleAction(req, "reject")}
                         disabled={actionLoading !== null}
                         className="inline-flex items-center gap-1.5 px-4 h-9 rounded-[2px] border border-[#9E3330]/35 bg-white text-[#9E3330] text-[11px] font-medium hover:bg-[#9E3330]/5 disabled:opacity-50 cursor-pointer transition-colors"
                       >

@@ -71,9 +71,9 @@ export function Navbar() {
   if (pathname === "/") return null;
 
   const planBadge = userPlan === "visionary" || userPlan === "elite"
-    ? { icon: Crown, color: "text-yellow-400", bg: "bg-yellow-400/15" }
+    ? { icon: Crown, color: "text-[#7CC9B0]", bg: "bg-[#080808] border border-black/15" }
     : userPlan === "pro"
-    ? { icon: Sparkles, color: "text-primary", bg: "bg-primary/15" }
+    ? { icon: Sparkles, color: "text-[#111111]", bg: "bg-white border border-black/15" }
     : null;
 
   return (
@@ -130,7 +130,7 @@ export function Navbar() {
                         {userPlan === "visionary" ? "Visionary" : userPlan === "elite" ? "Elite" : "Pro"}
                       </span>
                     )}
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary-light flex items-center justify-center text-white text-sm font-bold overflow-hidden ring-2 ring-transparent group-hover:ring-primary/30 transition-all">
+                    <div className="w-8 h-8 rounded-full bg-[#080808] flex items-center justify-center text-white text-xs font-semibold overflow-hidden ring-2 ring-transparent group-hover:ring-black/20 transition-all">
                       {user.photoURL ? (
                         <img src={user.photoURL} alt="Avatar" className="w-full h-full object-cover" />
                       ) : (

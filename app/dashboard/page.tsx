@@ -378,7 +378,7 @@ export default function DashboardPage() {
                 </Link>
               )}
               <Link
-                href="/pricing"
+                href={isPaid ? "/billing" : "/pricing"}
                 className="inline-flex items-center px-3.5 h-9 rounded-[2px] border border-black/[0.12] bg-white hover:border-black/30 text-[11px] font-medium transition-colors"
               >
                 {isPaid ? "Billing" : "Upgrade"}

@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase-admin";
-import { getPlanConfig, UPI_ID } from "@/lib/plans";
+import { getPlanConfig, normalizePlanId, UPI_ID, type PlanId } from "@/lib/plans";
+import { getUserProfile, isVipEmail } from "@/lib/firestore";
 
 const VALID_PLANS = ["pro", "visionary"] as const;
 type PaidPlan = (typeof VALID_PLANS)[number];
+const PLAN_RANK: Record<PlanId, number> = { free: 0, pro: 1, visionary: 2 };
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,6 +26,17 @@ export async function POST(req: NextRequest) {
 
     if (!VALID_PLANS.includes(plan as PaidPlan)) {
       return NextResponse.json({ error: "Invalid plan selected." }, { status: 400 });
+    }
+
+    const profile = await getUserProfile(userId);
+    const currentPlan: PlanId = isVipEmail(userEmail)
+      ? "visionary"
+      : normalizePlanId(profile?.plan);
+    if (PLAN_RANK[currentPlan] >= PLAN_RANK[plan as PaidPlan]) {
+      return NextResponse.json(
+        { error: `You already have the ${getPlanConfig(currentPlan).name} plan.` },
+        { status: 400 }
+      );
     }
 
     if (!screenshot || !screenshot.startsWith("data:image/")) {

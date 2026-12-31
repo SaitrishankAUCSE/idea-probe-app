@@ -100,8 +100,9 @@ const PLAN_RANK: Record<PlanId, number> = { free: 0, pro: 1, visionary: 2 };
 
 export default function PricingPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [currentPlan, setCurrentPlan] = useState<PlanId | null>(null);
+  const [planLoading, setPlanLoading] = useState(true);
 
   const [selectedPlan, setSelectedPlan] = useState<PlanConfig | null>(null);
   const [copiedUpi, setCopiedUpi] = useState(false);
@@ -115,10 +116,13 @@ export default function PricingPage() {
   const [myRequests, setMyRequests] = useState<PaymentRequestSummary[]>([]);
 
   const fetchAccountBilling = useCallback(async () => {
+    if (authLoading) return;
     if (!user) {
       setCurrentPlan(null);
+      setPlanLoading(false);
       return;
     }
+    setPlanLoading(true);
     try {
       const [reqRes, usageRes] = await Promise.all([
         fetch("/api/payments/my-requests"),
@@ -131,11 +135,15 @@ export default function PricingPage() {
       if (usageRes.ok) {
         const usageData = await usageRes.json();
         setCurrentPlan(normalizePlanId(usageData.plan));
+      } else {
+        setCurrentPlan("free");
       }
     } catch {
-      // silent
+      setCurrentPlan("free");
+    } finally {
+      setPlanLoading(false);
     }
-  }, [user]);
+  }, [user, authLoading]);
 
   useEffect(() => {
     fetchAccountBilling();
@@ -311,28 +319,35 @@ export default function PricingPage() {
                   </ul>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => handleSelectPlan(plan)}
-                  className={`w-full py-2.5 rounded-[2px] font-medium text-[12px] transition-colors flex items-center justify-center gap-2 ${
-                    disabled
-                      ? "bg-[#EAEAE7] text-[#686C70] border border-black/[0.08] cursor-not-allowed"
-                      : plan.popular
-                      ? "bg-[#080808] text-white hover:bg-[#1D1D1D] cursor-pointer"
-                      : "bg-[#EAEAE7]/70 text-[#111111] border border-black/[0.12] hover:border-black/30 cursor-pointer"
-                  }`}
-                >
-                  {isCurrent
-                    ? "Active Plan"
-                    : isLowerThanCurrent
-                    ? `Included in ${PLANS[currentPlan!].name}`
-                    : plan.id === "free"
-                    ? user
-                      ? "Go to Dashboard"
-                      : "Get Started"
-                    : `Upgrade to ${plan.name} (${plan.priceLabel})`}
-                </button>
+                {authLoading || (user && planLoading) ? (
+                  <div
+                    aria-hidden="true"
+                    className="w-full h-10 rounded-[2px] bg-[#EAEAE7] animate-pulse"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-disabled={disabled}
+                    tabIndex={disabled ? -1 : undefined}
+                    onClick={disabled ? undefined : () => handleSelectPlan(plan)}
+                    className={`w-full py-2.5 rounded-[2px] font-medium text-[12px] transition-colors flex items-center justify-center gap-2 ${
+                      disabled
+                        ? "bg-[#EAEAE7] text-[#686C70] border border-black/[0.08] cursor-not-allowed pointer-events-none select-none opacity-80"
+                        : plan.popular
+                        ? "bg-[#080808] text-white hover:bg-[#1D1D1D] cursor-pointer"
+                        : "bg-[#EAEAE7]/70 text-[#111111] border border-black/[0.12] hover:border-black/30 cursor-pointer"
+                    }`}
+                  >
+                    {isCurrent
+                      ? "Current Plan"
+                      : isLowerThanCurrent
+                      ? `Included in ${PLANS[currentPlan!].name}`
+                      : plan.id === "free"
+                      ? "Get Started Free"
+                      : `Buy ${plan.name} via UPI (${plan.priceLabel})`}
+                  </button>
+                )}
               </div>
             );
           })}

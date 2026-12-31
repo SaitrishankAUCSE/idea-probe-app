@@ -14,6 +14,7 @@ import {
   type PlanId,
 } from "@/lib/plans";
 import { formatDateIN } from "@/lib/normalize-validation";
+import { ReceiptPrinter } from "@/components/ui/receipt-printer";
 import {
   CheckCircle2,
   Clock,
@@ -263,6 +264,58 @@ function BillingContent() {
                 </a>
               </div>
             </div>
+
+            {/* Interactive Membership Receipt for Paid Users (Pro / Visionary) */}
+            {(currentPlanId === "pro" || currentPlanId === "visionary") && (
+              <div className="bg-white border border-black/[0.08] rounded-[4px] p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-8">
+                <div className="space-y-2 max-w-sm">
+                  <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#767E85]">
+                    Official Billing Receipt
+                  </p>
+                  <h2 className="text-xl font-semibold text-[#111111]">
+                    {currentConfig.name} Lifetime Bill
+                  </h2>
+                  <p className="text-sm text-[#686C70] leading-relaxed">
+                    Your {currentConfig.name} membership is active. Pull the receipt down to tear it off or click Print receipt anytime.
+                  </p>
+                  <div className="pt-2 text-xs text-[#686C70] space-y-1 font-mono">
+                    <p>Holder: {user?.displayName || user?.email}</p>
+                    <p>Plan: {currentConfig.name} ({currentConfig.priceLabel})</p>
+                    <p>Date: {approvedReq ? formatDateIN(approvedReq.createdAt) : formatDateIN(new Date())}</p>
+                    {approvedReq?.utr && <p>UTR: {approvedReq.utr}</p>}
+                  </div>
+                </div>
+
+                <div className="flex justify-center w-full md:w-auto">
+                  <ReceiptPrinter
+                    store="IdeaProbe"
+                    address={`UPI · ${UPI_ID}`}
+                    date={approvedReq ? formatDateIN(approvedReq.createdAt) : formatDateIN(new Date())}
+                    orderNumber={
+                      approvedReq?.utr
+                        ? approvedReq.utr.slice(-6).toUpperCase()
+                        : approvedReq?.id
+                        ? approvedReq.id.slice(0, 6).toUpperCase()
+                        : currentPlanId.toUpperCase()
+                    }
+                    table={`${currentConfig.name} Lifetime`}
+                    items={[
+                      {
+                        name: `${currentConfig.name} Lifetime Access`,
+                        quantity: 1,
+                        price: currentConfig.priceInr,
+                      },
+                    ]}
+                    taxRate={0}
+                    tips={[]}
+                    defaultTip={0}
+                    currency="INR"
+                    message="Thank you for building with IdeaProbe"
+                    autoPrint={true}
+                  />
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>

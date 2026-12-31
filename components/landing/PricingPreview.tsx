@@ -1,81 +1,21 @@
-/* ============================================
-   PRICING PREVIEW — Condensed pricing on landing page
-   ============================================
-   
-   🎓 TEACHING NOTES:
-   
-   Showing pricing on the landing page INCREASES conversions.
-   Why? Because visitors who scroll this far are interested.
-   If they have to click to another page to see the price,
-   many will drop off.
-   
-   The two-tier layout with the "Popular" badge creates 
-   an ANCHORING effect — the Pro plan looks like a steal
-   compared to what you'd pay a consultant.
-   
-   $9/mo pricing psychology:
-   - Under $10 = "impulse buy" territory
-   - Odd number ($9 vs $10) = feels like a deal
-   - Monthly = low commitment, easy to cancel
-   ============================================ */
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Sparkles, Zap } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { PLAN_LIST } from "@/lib/plans";
 
-const plans = [
-  {
-    name: "Free",
-    price: "₹0",
-    period: "forever",
-    description: "Perfect for testing the waters",
-    features: [
-      "3 validations per day",
-      "Competitor scan",
-      "Risk score",
-      "Basic report",
-    ],
-    cta: "Get Started",
-    priceId: "free",
-    popular: false,
-  },
-  {
-    name: "Pro",
-    price: "₹499",
-    period: "/month",
-    description: "For serious founders building real products",
-    features: [
-      "50 validations per day",
-      "Deep web search",
-      "Full PDF report",
-      "CSV competitor/risk export",
-      "Priority analysis",
-    ],
-    cta: "Upgrade to Pro",
-    priceId: "pro",
-    popular: true,
-  },
-  {
-    name: "Visionary",
-    price: "₹1,999",
-    period: "/year",
-    description: "Yearly membership for power users",
-    features: [
-      "Unlimited validations",
-      "Advanced Reasoning AI (Gemini 2.5 Pro)",
-      "Deep-dive SWOT Analysis",
-      "Actionable Pivot Suggestions",
-      "Full PDF & CSV export",
-      "Priority founder support",
-    ],
-    cta: "Upgrade to Visionary",
-    priceId: "visionary",
-    popular: false,
-  },
-];
+const plans = PLAN_LIST.map((plan) => ({
+  name: plan.name,
+  price: plan.priceLabel,
+  period: plan.billingLabel,
+  description: plan.description,
+  features: plan.features,
+  cta: plan.id === "free" ? "Get Started" : `Upgrade to ${plan.name}`,
+  priceId: plan.id,
+  popular: Boolean(plan.popular),
+}));
 
 export function PricingPreview() {
   const { user } = useAuth();
@@ -109,7 +49,7 @@ export function PricingPreview() {
             Simple, honest <span className="gradient-text">pricing</span>
           </h2>
           <p className="text-foreground-secondary text-lg max-w-xl mx-auto">
-            Start free. Upgrade when you&apos;re ready to get serious.
+            Start free. Pay once for lifetime Pro or Visionary access — no recurring fees.
           </p>
         </div>
 

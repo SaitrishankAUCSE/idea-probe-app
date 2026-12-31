@@ -1,18 +1,11 @@
 import { adminDb } from "./firebase-admin";
 import type { UserProfile, ValidationResult, ValidationDoc } from "@/types";
 import { normalizeValidationDoc, normalizeValidationResult } from "./normalize-validation";
+import { isOwnerAdminEmail } from "./plans";
 
-/** VIP accounts that always get Visionary-tier access regardless of Firestore plan */
-const VIP_EMAILS = [
-  "saitrishankb@gmail.com",
-  "saitrishankb9@gmail.com",
-  "bannusai899@gmail.com",
-  "saitrishankb1311@gmail.com",
-];
-
-/** Check if an email is a VIP account */
+/** Only the single owner/admin account gets automatic Visionary + Admin access */
 export function isVipEmail(email: string): boolean {
-  return VIP_EMAILS.includes(email.toLowerCase());
+  return isOwnerAdminEmail(email);
 }
 
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {

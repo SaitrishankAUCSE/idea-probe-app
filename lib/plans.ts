@@ -1,9 +1,14 @@
 export type PlanId = "free" | "pro" | "visionary";
 
+export const OWNER_ADMIN_EMAIL = "saitrishankb9@gmail.com";
 export const SUPPORT_EMAIL = "saitrishankb9@gmail.com";
 export const UPI_ID = "trishank@superyes";
 export const APPROVAL_WINDOW = "2–4 hours";
 export const PAYMENT_METHOD_LABEL = "Manual UPI (trishank@superyes)";
+
+export function isOwnerAdminEmail(email: string | undefined | null): boolean {
+  return String(email ?? "").trim().toLowerCase() === OWNER_ADMIN_EMAIL;
+}
 
 export interface PlanConfig {
   id: PlanId;

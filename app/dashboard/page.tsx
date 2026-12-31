@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { AuthGuard } from "@/components/AuthGuard";
 import { formatDateIN } from "@/lib/normalize-validation";
+import { isOwnerAdminEmail } from "@/lib/plans";
 import type { ValidationDoc } from "@/types";
 import {
   ArrowRight,
@@ -17,13 +18,6 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-
-const ADMIN_EMAILS = [
-  "saitrishankb@gmail.com",
-  "saitrishankb9@gmail.com",
-  "bannusai899@gmail.com",
-  "saitrishankb1311@gmail.com",
-];
 
 interface UsageData {
   plan: "free" | "pro" | "elite" | "visionary";
@@ -216,7 +210,7 @@ export default function DashboardPage() {
   const [sortByScore, setSortByScore] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
 
-  const isAdmin = ADMIN_EMAILS.includes((user?.email || "").toLowerCase());
+  const isAdmin = isOwnerAdminEmail(user?.email);
 
   const fetchData = useCallback(async () => {
     if (!user) return;

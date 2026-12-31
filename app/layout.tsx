@@ -68,6 +68,14 @@ export const metadata: Metadata = {
     "AI business analysis",
   ],
   authors: [{ name: "IdeaProbe" }],
+  metadataBase: new URL("https://idea-probe-app.vercel.app"),
+  icons: {
+    icon: [
+      { url: "/icon", sizes: "512x512", type: "image/png" },
+      { url: "/icon", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     title: "IdeaProbe — Validate Before You Build",
     description:
@@ -75,12 +83,21 @@ export const metadata: Metadata = {
     url: "https://idea-probe-app.vercel.app",
     siteName: "IdeaProbe",
     type: "website",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "IdeaProbe — Validate before you build",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "IdeaProbe — Validate Before You Build",
     description:
       "AI-powered startup idea validator. Get competitors, market sizing, and risk assessment before you build.",
+    images: ["/opengraph-image"],
   },
 };
 

@@ -294,7 +294,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await createUserProfile(result.user, "email", "");
 
         // Send email verification
-        await sendEmailVerification(result.user);
+        await sendEmailVerification(result.user, {
+          url: `${window.location.origin}/login`,
+        });
 
         // Sign out immediately because email signup requires manual login
         await firebaseSignOut(auth);
@@ -315,7 +317,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const resetPassword = useCallback(async (email: string) => {
     try {
       setError(null);
-      await sendPasswordResetEmail(auth, email.trim());
+      await sendPasswordResetEmail(auth, email.trim(), {
+        url: `${window.location.origin}/login`,
+      });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Password reset failed";
       setError(msg);

@@ -345,18 +345,17 @@ function ValidateContent() {
                   exit={{ opacity: 0, height: 0, marginBottom: 0 }}
                   className="overflow-hidden"
                 >
-                  <div className="glass-light rounded-xl p-5 border border-warning/30 bg-warning/10 flex flex-col sm:flex-row gap-4 items-start sm:items-center">
-                    <div className="w-12 h-12 rounded-full bg-warning/20 flex items-center justify-center flex-shrink-0">
-                      <Lock className="w-6 h-6 text-warning" />
+                  <div className="bg-[#EAEAE7]/70 rounded-[2px] p-4 border border-black/[0.15] flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+                    <div className="w-9 h-9 rounded-[2px] bg-[#080808] text-white flex items-center justify-center flex-shrink-0">
+                      <Lock className="w-4 h-4" />
                     </div>
                     <div className="flex-1">
-                      <h3 className="text-warning font-bold text-lg mb-1">{usageInfo.plan === "free" ? "Free" : "Pro"} Limit Reached</h3>
-                      <p className="text-foreground-secondary text-sm">
-                        You&apos;ve used all {usageInfo.limit} of your {usageInfo.plan === "free" ? "free" : "Pro"} validations for today. Upgrade your plan to continue validating ideas and get deep AI analysis.
+                      <h3 className="text-[#111111] font-medium text-sm mb-0.5">{usageInfo.plan === "free" ? "Free" : "Pro"} Limit Reached</h3>
+                      <p className="text-[#686C70] text-xs">
+                        You&apos;ve used all {usageInfo.limit} of your {usageInfo.plan === "free" ? "free" : "Pro"} validations for today. Upgrade your plan to continue.
                       </p>
                     </div>
-                    <a href="/pricing" className="flex-shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-warning text-black font-bold text-sm shadow-[0_0_15px_rgba(245,158,11,0.3)] hover:scale-[1.02] transition-transform">
-                      <Zap className="w-4 h-4" />
+                    <a href="/pricing" className="flex-shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 h-9 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white font-medium text-[11px] transition-colors">
                       Upgrade to {usageInfo.plan === "free" ? "Pro" : "Visionary"}
                     </a>
                   </div>

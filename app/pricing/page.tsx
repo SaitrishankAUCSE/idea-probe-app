@@ -311,7 +311,7 @@ export default function PricingPage() {
               />
             </button>
             <span className={`text-sm font-medium flex items-center gap-1.5 transition-colors ${isAnnual ? "text-foreground" : "text-foreground-tertiary"}`}>
-              Annually <span className="text-[10px] uppercase font-bold bg-success/15 text-success px-1.5 py-0.5 rounded-full">Save 20%</span>
+              Annually <span className="text-[10px] uppercase font-medium bg-[#080808] text-white px-2 py-0.5 rounded-[2px]">Save 20%</span>
             </span>
           </div>
         </div>
@@ -328,8 +328,7 @@ export default function PricingPage() {
             >
               <div>
                 {plan.popular && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-[2px] bg-[#080808] text-white text-[10px] font-medium uppercase tracking-wider flex items-center gap-1">
-                    <Sparkles className="w-3 h-3" />
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-[2px] bg-[#080808] text-white text-[10px] font-medium uppercase tracking-wider">
                     Popular
                   </div>
                 )}
@@ -394,21 +393,13 @@ export default function PricingPage() {
                       {req.utr ? ` · UTR: ${req.utr}` : ""}
                     </p>
                   </div>
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold capitalize ${
-                      req.status === "approved"
-                        ? "bg-success/15 text-success"
-                        : req.status === "rejected"
-                        ? "bg-danger/15 text-danger"
-                        : "bg-warning/15 text-warning"
-                    }`}
-                  >
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[2px] bg-[#EAEAE7]/70 border border-black/[0.12] text-[11px] font-medium capitalize text-[#111111]">
                     {req.status === "approved" ? (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A]" />
                     ) : req.status === "rejected" ? (
-                      <AlertCircle className="w-3.5 h-3.5" />
+                      <AlertCircle className="w-3.5 h-3.5 text-[#DC2626]" />
                     ) : (
-                      <Clock className="w-3.5 h-3.5" />
+                      <Clock className="w-3.5 h-3.5 text-[#D97706]" />
                     )}
                     {req.status}
                   </span>
@@ -480,7 +471,7 @@ export default function PricingPage() {
                 </p>
                 <button
                   onClick={() => setSelectedPlan(null)}
-                  className="px-6 py-3 rounded-xl gradient-primary text-white font-semibold"
+                  className="px-6 py-2.5 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-[12px] font-medium cursor-pointer"
                 >
                   Done
                 </button>
@@ -516,7 +507,7 @@ export default function PricingPage() {
                   <p className="font-mono text-lg font-bold text-primary-light select-all">{UPI_ID}</p>
                   <a
                     href={upiDeepLink}
-                    className="w-full py-3 px-4 rounded-xl gradient-primary text-white font-semibold flex items-center justify-center gap-2 hover:opacity-95 transition-opacity"
+                    className="w-full py-2.5 px-4 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-[12px] font-medium flex items-center justify-center gap-2 transition-colors"
                   >
                     <ExternalLink className="w-4 h-4" />
                     Pay ₹{payableAmount.toLocaleString("en-IN")} via UPI App
@@ -564,7 +555,7 @@ export default function PricingPage() {
                   <button
                     type="submit"
                     disabled={submitting || !screenshotDataUrl}
-                    className="w-full py-3 rounded-xl bg-primary hover:bg-primary-light text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="w-full py-2.5 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-[12px] font-medium flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   >
                     {submitting ? (
                       <>

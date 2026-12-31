@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
-import { Radar, Mail, Loader2, CheckCircle, ArrowLeft } from "lucide-react";
+import { Mail, Loader2, CheckCircle, ArrowLeft } from "lucide-react";
+import { IdeaProbeLogo } from "@/components/IdeaProbeLogo";
 
 export default function ForgotPasswordPage() {
   const { resetPassword } = useAuth();
@@ -40,29 +41,22 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 right-1/4 w-[400px] h-[400px] rounded-full bg-primary/5 blur-[100px]" />
-        <div className="absolute bottom-1/4 left-1/4 w-[300px] h-[300px] rounded-full bg-accent/5 blur-[100px]" />
-      </div>
-
+    <div className="min-h-screen bg-[#EAEAE7] text-[#111111] flex items-center justify-center px-4 pt-20 pb-12">
       <div className="w-full max-w-md">
         {/* Header */}
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
-              <Radar className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-xl font-bold">IdeaProbe</span>
+          <Link href="/" className="inline-flex items-center gap-2.5 mb-6">
+            <IdeaProbeLogo className="w-6 h-6" />
+            <span className="text-xl font-bold tracking-tight text-[#111111]">IdeaProbe</span>
           </Link>
           <h1 className="text-2xl font-bold">Reset your password</h1>
-          <p className="text-foreground-secondary mt-1">
+          <p className="text-[#686C70] mt-1 text-sm">
             Enter your email and we&apos;ll send you a reset link
           </p>
         </div>
 
         {/* Card */}
-        <div className="glass rounded-2xl p-8">
+        <div className="bg-white border border-black/[0.08] rounded-[4px] p-6 sm:p-7">
           {sent ? (
             /* Success state */
             <div className="text-center py-4">
@@ -106,7 +100,7 @@ export default function ForgotPasswordPage() {
               </div>
 
               {error && (
-                <div className="text-sm text-danger bg-danger/10 px-4 py-2.5 rounded-lg">
+                <div className="text-xs text-[#9E3330] bg-[#9E3330]/[0.06] border border-[#9E3330]/20 px-3.5 py-2.5 rounded-[2px]">
                   {error}
                 </div>
               )}
@@ -114,7 +108,7 @@ export default function ForgotPasswordPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3 rounded-xl gradient-primary text-white font-semibold transition-all duration-300 hover:shadow-[0_0_20px_rgba(19,106,183,0.3)] hover:scale-[1.01] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center gap-2"
+                className="w-full py-2.5 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-[12px] font-medium tracking-[0.01em] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {isSubmitting ? (
                   <>

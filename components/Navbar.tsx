@@ -125,7 +125,7 @@ export function Navbar() {
                     className="flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-white/5 transition-colors group"
                   >
                     {planBadge && (
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${planBadge.bg} ${planBadge.color}`}>
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[2px] text-[11px] font-medium ${planBadge.bg} ${planBadge.color}`}>
                         <planBadge.icon className="w-3 h-3" />
                         {userPlan === "visionary" ? "Visionary" : userPlan === "elite" ? "Elite" : "Pro"}
                       </span>

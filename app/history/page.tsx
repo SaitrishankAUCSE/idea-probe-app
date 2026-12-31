@@ -39,9 +39,7 @@ function getScoreColor(score: number): string {
 }
 
 function getScoreBg(score: number): string {
-  if (score >= 70) return "bg-success/10";
-  if (score >= 40) return "bg-warning/10";
-  return "bg-danger/10";
+  return "bg-[#EAEAE7]/70 border border-black/[0.12] text-[#111111]";
 }
 
 export default function HistoryPage() {
@@ -90,9 +88,9 @@ export default function HistoryPage() {
             </div>
             <Link
               href="/validate"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl gradient-primary text-white font-semibold text-sm transition-all hover:shadow-[0_0_20px_rgba(19,106,183,0.3)] hover:scale-[1.02]"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white font-medium text-[12px] tracking-[0.01em] transition-colors"
             >
-              <Radar className="w-4 h-4" />
+              <Radar className="w-3.5 h-3.5" />
               New Validation
             </Link>
           </div>
@@ -104,8 +102,8 @@ export default function HistoryPage() {
           ) : validations.length === 0 ? (
             /* Empty state */
             <div className="flex flex-col items-center justify-center min-h-[40vh] text-center">
-              <div className="w-20 h-20 rounded-2xl gradient-primary flex items-center justify-center mb-6 opacity-60">
-                <Radar className="w-10 h-10 text-white" />
+              <div className="w-16 h-16 rounded-[4px] bg-[#EAEAE7] border border-black/[0.1] flex items-center justify-center mb-6">
+                <Radar className="w-7 h-7 text-[#111111]" />
               </div>
               <h2 className="text-xl font-bold mb-2">No validations yet</h2>
               <p className="text-foreground-secondary mb-6 max-w-sm">
@@ -114,10 +112,10 @@ export default function HistoryPage() {
               </p>
               <Link
                 href="/validate"
-                className="inline-flex items-center gap-2 px-8 py-3 rounded-xl gradient-primary text-white font-semibold transition-all hover:shadow-[0_0_20px_rgba(19,106,183,0.3)]"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white font-medium text-[12px] tracking-[0.01em] transition-colors"
               >
                 Validate Your First Idea
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           ) : (

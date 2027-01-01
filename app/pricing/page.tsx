@@ -35,7 +35,7 @@ const faqs = [
   },
   {
     q: "How do I pay and get upgraded?",
-    a: `Click Upgrade on your chosen plan, tap 'Pay via UPI App' to send the one-time amount to ${UPI_ID} using GPay, PhonePe, Paytm, or any UPI app, then upload your payment screenshot. Admin reviews requests within ${APPROVAL_WINDOW}, and your lifetime plan activates immediately upon approval.`,
+    a: `Click Upgrade on your chosen plan, tap your UPI app button (Google Pay, PhonePe, Paytm or CRED) to send the one-time amount to ${UPI_ID} using GPay, PhonePe, Paytm, or any UPI app, then upload your payment screenshot. Admin reviews requests within ${APPROVAL_WINDOW}, and your lifetime plan activates immediately upon approval.`,
   },
   {
     q: "Are Pro and Visionary one-time lifetime plans?",
@@ -112,6 +112,13 @@ export default function PricingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState("");
   const [modalSuccess, setModalSuccess] = useState(false);
+  const [isIOS, setIsIOS] = useState(false);
+
+  useEffect(() => {
+    // On iPhone, a generic upi:// link opens WhatsApp instead of a UPI app
+    // chooser, so iOS needs one button per UPI app with its own scheme.
+    setIsIOS(/iPhone|iPad|iPod/i.test(navigator.userAgent));
+  }, []);
 
   const [myRequests, setMyRequests] = useState<PaymentRequestSummary[]>([]);
 
@@ -239,9 +246,18 @@ export default function PricingPage() {
 
   const payableAmount = selectedPlan ? selectedPlan.priceInr : 0;
 
-  const upiDeepLink = selectedPlan
-    ? `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent("IdeaProbe")}&am=${payableAmount}&cu=INR&tn=${encodeURIComponent(`IdeaProbe ${selectedPlan.name} Lifetime`)}`
+  const upiParams = selectedPlan
+    ? `pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent("IdeaProbe")}&am=${payableAmount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(`IdeaProbe ${selectedPlan.name} Lifetime`)}`
     : "";
+  const upiDeepLink = selectedPlan ? `upi://pay?${upiParams}` : "";
+  const upiAppLinks = selectedPlan
+    ? [
+        { name: "Google Pay", href: `tez://upi/pay?${upiParams}` },
+        { name: "PhonePe", href: `phonepe://pay?${upiParams}` },
+        { name: "Paytm", href: `paytmmp://upi/pay?${upiParams}` },
+        { name: "CRED", href: `credpay://upi/pay?${upiParams}` },
+      ]
+    : [];
 
   return (
     <div className="min-h-screen bg-[#EAEAE7] text-[#111111] pt-24 pb-16 px-4">
@@ -495,13 +511,36 @@ export default function PricingPage() {
                     </button>
                   </div>
                   <p className="font-mono text-lg font-bold text-[#111111] select-all">{UPI_ID}</p>
-                  <a
-                    href={upiDeepLink}
-                    className="w-full py-2.5 px-4 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-[12px] font-medium flex items-center justify-center gap-2 transition-colors"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                    Pay {selectedPlan.priceLabel} via UPI App
-                  </a>
+                  {isIOS ? (
+                    <>
+                      <p className="text-[11px] text-[#686C70]">
+                        Tap your UPI app to pay {selectedPlan.priceLabel}:
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {upiAppLinks.map((app) => (
+                          <a
+                            key={app.name}
+                            href={app.href}
+                            className="py-2.5 px-3 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-[12px] font-medium flex items-center justify-center gap-1.5 transition-colors"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            {app.name}
+                          </a>
+                        ))}
+                      </div>
+                      <p className="text-[11px] text-[#686C70]">
+                        Using another UPI app? Tap Copy ID above and pay {selectedPlan.priceLabel} to that UPI ID.
+                      </p>
+                    </>
+                  ) : (
+                    <a
+                      href={upiDeepLink}
+                      className="w-full py-2.5 px-4 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-[12px] font-medium flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      Pay {selectedPlan.priceLabel} via UPI App
+                    </a>
+                  )}
                 </div>
 
                 <form onSubmit={handleSubmitProof} className="space-y-4">

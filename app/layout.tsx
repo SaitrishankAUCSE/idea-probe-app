@@ -74,6 +74,7 @@ export const metadata: Metadata = {
     "validate before you build",
   ],
   alternates: { canonical: "/" },
+  verification: { google: "HLCVEsBUEN5wYHn_sFLVQWSUETPRr6ZzMGDQGyaUIgo" },
   robots: { index: true, follow: true },
   authors: [{ name: "IdeaProbe" }],
   metadataBase: new URL(SITE_URL),

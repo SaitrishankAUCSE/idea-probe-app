@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth } from "@/lib/firebase-admin";
-import { getUserProfile, updateUserProfile, isVipEmail } from "@/lib/firestore";
+import { getUserProfile, updateUserProfile, isVipEmail, getLifetimeValidationCount } from "@/lib/firestore";
 
 export async function GET(req: NextRequest) {
   try {
@@ -30,6 +30,8 @@ export async function GET(req: NextRequest) {
         plan: "visionary",
         used: currentUsage,
         limit: "Unlimited",
+        period: "unlimited",
+        remaining: null,
       });
     }
 
@@ -44,25 +46,53 @@ export async function GET(req: NextRequest) {
         displayName: decoded.name || "User",
         validationsToday: 0,
         lastValidationDate: "",
+        totalValidations: 0,
       });
       return NextResponse.json({
         plan: "free",
         used: 0,
         limit: 3,
+        period: "lifetime",
+        remaining: 3,
       });
     }
-
-    const today = new Date().toISOString().split("T")[0];
-    const isNewDay = profile.lastValidationDate !== today;
-    const currentUsage = isNewDay ? 0 : (profile.validationsToday || 0);
 
     const effectivePlan = profile.plan || "free";
     const isUnlimited = effectivePlan === "elite" || effectivePlan === "visionary";
 
+    if (isUnlimited) {
+      const today = new Date().toISOString().split("T")[0];
+      const isNewDay = profile.lastValidationDate !== today;
+      return NextResponse.json({
+        plan: effectivePlan,
+        used: isNewDay ? 0 : (profile.validationsToday || 0),
+        limit: "Unlimited",
+        period: "unlimited",
+        remaining: null,
+      });
+    }
+
+    if (effectivePlan === "pro") {
+      const today = new Date().toISOString().split("T")[0];
+      const isNewDay = profile.lastValidationDate !== today;
+      const used = isNewDay ? 0 : (profile.validationsToday || 0);
+      return NextResponse.json({
+        plan: "pro",
+        used,
+        limit: 10,
+        period: "day",
+        remaining: Math.max(0, 10 - used),
+      });
+    }
+
+    // Free: 3 validations total for lifetime, never resets daily
+    const used = await getLifetimeValidationCount(userId, profile);
     return NextResponse.json({
-      plan: effectivePlan,
-      used: currentUsage,
-      limit: isUnlimited ? "Unlimited" : (effectivePlan === "pro" ? 10 : 3),
+      plan: "free",
+      used,
+      limit: 3,
+      period: "lifetime",
+      remaining: Math.max(0, 3 - used),
     });
   } catch (error) {
     console.error("Usage API error:", error);

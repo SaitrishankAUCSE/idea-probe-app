@@ -93,7 +93,7 @@ export function HowItWorks() {
           </h2>
           <p className="text-foreground-secondary text-lg max-w-2xl mx-auto">
             From idea to insight in three simple steps.
-            Sign up free in seconds and get 3 validations every day.
+            Sign up free in seconds and get 3 free validations for lifetime.
           </p>
         </div>
 

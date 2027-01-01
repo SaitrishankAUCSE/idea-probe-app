@@ -157,7 +157,7 @@ function ValidateContent() {
           if (usageInfo.plan === "pro") {
             setError("You've reached your Pro limit of 10 validations per day. Upgrade to Visionary for unlimited access.");
           } else {
-            setError("You've reached your Free limit of 3 validations per day. Upgrade to Pro for 10 per day, or Visionary for unlimited.");
+            setError("You have used all 3 free lifetime validations. Upgrade to Pro for 10 per day, or Visionary for unlimited lifetime.");
           }
         } else {
           setError(data.error || "Something went wrong. Please try again.");
@@ -167,8 +167,12 @@ function ValidateContent() {
       }
 
       const data = await response.json();
-      /* Navigate to the results page */
-      router.push(`/validate/${data.validationId}`);
+      /* Navigate to the results page. Free users get the upgrade popup there. */
+      router.push(
+        data.showUpgradePopup
+          ? `/validate/${data.validationId}?upgrade=1`
+          : `/validate/${data.validationId}`
+      );
     } catch {
       setError("Network error. Please check your connection and try again.");
       setIsValidating(false);
@@ -287,7 +291,7 @@ function ValidateContent() {
                     >
                       {usageInfo.used}
                     </span>
-                    /{usageInfo.limit} free validations used today
+                    /{usageInfo.limit} free lifetime validations used
                   </span>
                 )}
               </div>
@@ -357,7 +361,9 @@ function ValidateContent() {
                     <div className="flex-1">
                       <h3 className="text-[#111111] font-medium text-sm mb-0.5">{usageInfo.plan === "free" ? "Free" : "Pro"} Limit Reached</h3>
                       <p className="text-[#686C70] text-xs">
-                        You&apos;ve used all {usageInfo.limit} of your {usageInfo.plan === "free" ? "free" : "Pro"} validations for today. Upgrade your plan to continue.
+                        {usageInfo.plan === "free"
+                          ? "You have used all 3 free lifetime validations. Upgrade to Pro for 10 validations per day, or Visionary for unlimited lifetime."
+                          : "You have used all 10 Pro validations for today. Upgrade to Visionary for unlimited lifetime."}
                       </p>
                     </div>
                     <a href="/pricing" className="flex-shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 h-9 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white font-medium text-[11px] transition-colors">

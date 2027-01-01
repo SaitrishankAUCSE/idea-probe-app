@@ -98,7 +98,7 @@ function SignupForm() {
         <div className="text-center mb-4">
           <h1 className="text-[26px] font-normal tracking-[-0.03em] text-[#111111]">Create your account</h1>
           <p className="text-[#686C70] text-[13px] mt-1">
-            Start validating ideas — 3 free checks daily
+            Start validating ideas — 3 free lifetime validations
           </p>
         </div>
 

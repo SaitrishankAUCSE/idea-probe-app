@@ -19,7 +19,7 @@ export default function OpenGraphImage() {
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             <div style={{ fontSize: 40, fontWeight: 800, color: "#111111" }}>Get a clear startup idea report</div>
             <div style={{ fontSize: 29, color: "#373a3e" }}>Score · Competitors · Risks · Roadmap</div>
-            <div style={{ fontSize: 29, color: "#15803d", fontWeight: 700 }}>3 free validations every day</div>
+            <div style={{ fontSize: 29, color: "#15803d", fontWeight: 700 }}>3 free lifetime validations</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", background: "#111111", borderRadius: 28, padding: 34, width: 220 }}>
             <div style={{ fontSize: 48, fontWeight: 800, color: "white" }}>68/100</div>

@@ -56,10 +56,22 @@ export async function POST(req: NextRequest) {
     const validationId = await saveValidation(userId, idea, result);
 
     // 7. Increment user's usage counter for accurate reporting
-    await incrementUsage(userId);
+    const usage = await incrementUsage(userId);
 
-    // 8. Return success response with ID so client can redirect
-    return NextResponse.json({ success: true, validationId });
+    // 8. Return success response with ID so client can redirect.
+    // Free users see an upgrade popup after every completed validation.
+    const planName: string = effectivePlan;
+    const isFree = planName === "free";
+    return NextResponse.json({
+      success: true,
+      validationId,
+      plan: effectivePlan,
+      used: isFree ? usage.totalValidations : usage.usedToday,
+      limit: isFree ? 3 : planName === "pro" ? 10 : "Unlimited",
+      period: isFree ? "lifetime" : planName === "pro" ? "day" : "unlimited",
+      remaining: isFree ? Math.max(0, 3 - usage.totalValidations) : null,
+      showUpgradePopup: isFree,
+    });
     
   } catch (error: unknown) {
     console.error("Validation error:", error);

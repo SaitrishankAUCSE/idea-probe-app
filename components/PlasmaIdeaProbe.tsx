@@ -558,7 +558,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({ emailInputRef }) => {
         />
 
         <div className="whitespace-nowrap">
-          <span className="font-semibold text-[#111111] tabular-nums">3/day</span>{' '}
+          <span className="font-semibold text-[#111111] tabular-nums">3 total</span>{' '}
           <span className="font-normal text-[#262626]">Free checks</span>
         </div>
 
@@ -725,12 +725,12 @@ const PaymentCard: React.FC<PaymentCardProps> = ({
   const quotaLabel = authLoading || (isLoggedIn && planLoading)
     ? '...'
     : !isLoggedIn
-      ? '3 FREE / DAY'
+      ? '3 FREE LIFETIME'
       : plan === 'visionary' || plan === 'elite'
         ? 'UNLIMITED'
         : plan === 'pro'
           ? '10 / DAY'
-          : '3 / DAY';
+          : '3 LIFETIME';
 
   const handlePointerMove = (e: React.PointerEvent<HTMLAnchorElement>) => {
     const el = cardRef.current;

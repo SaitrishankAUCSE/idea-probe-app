@@ -90,28 +90,48 @@ export async function getValidation(
 
 /* --- Usage Tracking --- */
 
-export async function incrementUsage(userId: string): Promise<void> {
-  const profile = await getUserProfile(userId);
-  
-  const today = new Date().toISOString().split("T")[0];
-  
-  if (!profile) {
-    // Auto-provision minimal profile if missing
-    await updateUserProfile(userId, {
-      validationsToday: 1,
-      lastValidationDate: today,
-      totalValidations: 1,
-    });
-    return;
+/**
+ * Lifetime validations used. The saved total is the source of truth, but
+ * older profiles may not have it, so also count saved reports and take the
+ * higher number. This stops a free user getting a fresh 3 every day.
+ */
+export async function getLifetimeValidationCount(
+  userId: string,
+  profile?: UserProfile | null
+): Promise<number> {
+  const savedTotal = profile?.totalValidations || 0;
+  try {
+    const snap = await adminDb
+      .collection("users")
+      .doc(userId)
+      .collection("validations")
+      .count()
+      .get();
+    return Math.max(savedTotal, snap.data().count || 0);
+  } catch {
+    return savedTotal;
   }
-  
-  const isNewDay = profile.lastValidationDate !== today;
-  
+}
+
+export async function incrementUsage(userId: string): Promise<{
+  usedToday: number;
+  totalValidations: number;
+}> {
+  const profile = await getUserProfile(userId);
+  const today = new Date().toISOString().split("T")[0];
+  const isNewDay = profile?.lastValidationDate !== today;
+  const usedToday = isNewDay ? 1 : (profile?.validationsToday || 0) + 1;
+  // Called after the report is saved, so the report count already includes it.
+  const countedTotal = await getLifetimeValidationCount(userId, profile);
+  const totalValidations = Math.max(countedTotal, (profile?.totalValidations || 0) + 1);
+
   await updateUserProfile(userId, {
-    validationsToday: isNewDay ? 1 : (profile.validationsToday || 0) + 1,
+    validationsToday: usedToday,
     lastValidationDate: today,
-    totalValidations: (profile.totalValidations || 0) + 1,
+    totalValidations,
   });
+
+  return { usedToday, totalValidations };
 }
 
 export async function canValidate(userId: string, email: string = ""): Promise<boolean> {
@@ -121,16 +141,18 @@ export async function canValidate(userId: string, email: string = ""): Promise<b
   const profile = await getUserProfile(userId);
   if (!profile) return true; // Let them through, incrementUsage will auto-provision their profile
 
-  const today = new Date().toISOString().split("T")[0];
-  const isNewDay = profile.lastValidationDate !== today;
-  const currentUsage = isNewDay ? 0 : (profile.validationsToday || 0);
-  
-  // Elite/Visionary users get unlimited
+  // Elite/Visionary users get unlimited for lifetime
   if (profile.plan === "elite" || profile.plan === "visionary") return true;
 
   // Pro users get 10 per day
-  if (profile.plan === "pro") return currentUsage < 10;
-  
-  // Free users get 3 per day
-  return currentUsage < 3;
+  if (profile.plan === "pro") {
+    const today = new Date().toISOString().split("T")[0];
+    const isNewDay = profile.lastValidationDate !== today;
+    const currentUsage = isNewDay ? 0 : (profile.validationsToday || 0);
+    return currentUsage < 10;
+  }
+
+  // Free users get 3 validations total for lifetime — no daily reset
+  const lifetimeUsed = await getLifetimeValidationCount(userId, profile);
+  return lifetimeUsed < 3;
 }

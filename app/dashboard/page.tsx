@@ -252,7 +252,7 @@ export default function DashboardPage() {
       : plan === "pro"
       ? "••••  ••••  ••••  0010"
       : "••••  ••••  ••••  0003";
-  const quotaLabel = isUnlimited ? "UNLIMITED" : `${limitValue} / DAY`;
+  const quotaLabel = isUnlimited ? "UNLIMITED" : plan === "pro" ? "10 / DAY" : "3 LIFETIME";
 
   const avgScore = useMemo(() => {
     if (validations.length === 0) return 0;
@@ -316,7 +316,7 @@ export default function DashboardPage() {
         setQuickError(data.error || "Validation failed. Please try again.");
         return;
       }
-      router.push(`/validate/${data.validationId}`);
+      router.push(data.showUpgradePopup ? `/validate/${data.validationId}?upgrade=1` : `/validate/${data.validationId}`);
     } catch {
       setQuickError("Network error. Please try again.");
     } finally {
@@ -410,7 +410,7 @@ export default function DashboardPage() {
                     ["Ideas tested", String(validations.length)],
                     ["Average score", validations.length ? `${avgScore}/100` : "—"],
                     ["Top score", validations.length ? `${topScore}/100` : "—"],
-                    ["Used today", isUnlimited ? `${usage?.used || 0} / ∞` : `${usage?.used || 0} / ${limitValue}`],
+                    [plan === "free" ? "Free validations used" : "Used today", isUnlimited ? `${usage?.used || 0} / ∞` : `${usage?.used || 0} / ${limitValue}`],
                   ].map(([label, val]) => (
                     <div key={label} className="p-5 border-r border-b border-black/[0.08]">
                       <dt className="text-[11px] text-[#767E85]">{label}</dt>

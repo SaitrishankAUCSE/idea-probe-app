@@ -16,7 +16,9 @@ export interface PlanConfig {
   priceInr: number;
   priceLabel: string;
   billingLabel: string;
-  dailyLimit: number | null;
+  /** Numeric cap for the plan. Free is a lifetime cap; Pro is a daily cap. */
+  validationLimit: number | null;
+  limitPeriod: "lifetime" | "day" | "unlimited";
   limitLabel: string;
   description: string;
   features: string[];
@@ -29,12 +31,13 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     name: "Free",
     priceInr: 0,
     priceLabel: "₹0",
-    billingLabel: "forever",
-    dailyLimit: 3,
-    limitLabel: "3 validations / day",
+    billingLabel: "lifetime",
+    validationLimit: 3,
+    limitPeriod: "lifetime",
+    limitLabel: "3 validations total (lifetime)",
     description: "Test the platform and validate early concepts.",
     features: [
-      "3 validations per day",
+      "3 validations total — lifetime",
       "Competitor & market scan",
       "Risk score & mitigation checklist",
       "Saved report history",
@@ -46,7 +49,8 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     priceInr: 499,
     priceLabel: "₹499",
     billingLabel: "one-time · lifetime",
-    dailyLimit: 10,
+    validationLimit: 10,
+    limitPeriod: "day",
     limitLabel: "10 validations / day",
     description: "For founders validating multiple ideas and iterating fast.",
     features: [
@@ -64,11 +68,12 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     priceInr: 1999,
     priceLabel: "₹1,999",
     billingLabel: "one-time · lifetime",
-    dailyLimit: null,
-    limitLabel: "Unlimited validations",
+    validationLimit: null,
+    limitPeriod: "unlimited",
+    limitLabel: "Unlimited validations for lifetime",
     description: "Unlimited lifetime access with deep-dive SWOT & pivot strategy.",
     features: [
-      "Unlimited validations",
+      "Unlimited validations for lifetime",
       "Deep-dive SWOT Analysis",
       "Actionable Pivot Suggestions",
       "Full PDF & CSV export",
@@ -91,6 +96,6 @@ export function getPlanConfig(plan: string | undefined | null): PlanConfig {
   return PLANS[normalizePlanId(plan)];
 }
 
-export function getDailyLimit(plan: string | undefined | null): number | null {
-  return getPlanConfig(plan).dailyLimit;
+export function getValidationLimit(plan: string | undefined | null): number | null {
+  return getPlanConfig(plan).validationLimit;
 }

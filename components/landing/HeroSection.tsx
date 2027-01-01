@@ -139,7 +139,7 @@ export function HeroSection() {
               </div>
               <div className="flex items-center gap-1.5">
                 <Shield className="w-4 h-4 text-success" />
-                <span>3 free validations</span>
+                <span>3 free lifetime validations</span>
               </div>
             </div>
           </div>

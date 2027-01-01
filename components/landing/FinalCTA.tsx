@@ -48,7 +48,7 @@ export function FinalCTA() {
         {/* Subtext */}
         <p className="text-lg sm:text-xl text-foreground-secondary mb-10 max-w-xl mx-auto leading-relaxed">
           Join founders who validate their ideas with data before
-          investing months of their time. Your first 3 validations are free.
+          investing months of their time. Your first 3 lifetime validations are free.
         </p>
 
         {/* CTA Button — extra large for emphasis */}
@@ -62,7 +62,7 @@ export function FinalCTA() {
 
         {/* Reassurance */}
         <p className="text-sm text-foreground-tertiary mt-6">
-          No credit card required · 3 free validations · Cancel anytime
+          No credit card required · 3 free lifetime validations · No subscription
         </p>
       </div>
     </section>

@@ -29,6 +29,9 @@ import {
   FileSpreadsheet,
   Check,
   RotateCcw,
+  X,
+  Zap,
+  Crown,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -120,6 +123,8 @@ export default function ResultsPage({
 
   const [validation, setValidation] = useState<ValidationDoc | null>(null);
   const [userPlan, setUserPlan] = useState<string>("free");
+  const [freeUsage, setFreeUsage] = useState<{ used: number; remaining: number } | null>(null);
+  const [showUpgradePopup, setShowUpgradePopup] = useState(false);
   const [activeTab, setActiveTab] = useState<"all" | "scores" | "competitors" | "risks" | "roadmap">("all");
   const [checkedSteps, setCheckedSteps] = useState<number[]>([]);
 
@@ -177,6 +182,17 @@ export default function ResultsPage({
         if (usageRes.ok) {
           const usageData = await usageRes.json();
           setUserPlan(usageData.plan || "free");
+          if (usageData.plan === "free") {
+            setFreeUsage({
+              used: usageData.used ?? 0,
+              remaining: usageData.remaining ?? Math.max(0, 3 - (usageData.used ?? 0)),
+            });
+            // Popup only right after a new free validation (?upgrade=1),
+            // not every time an old report is opened from History.
+            if (new URLSearchParams(window.location.search).get("upgrade") === "1") {
+              setShowUpgradePopup(true);
+            }
+          }
         }
       } catch {
         setError("Failed to load results. Please try again.");
@@ -187,6 +203,21 @@ export default function ResultsPage({
 
     fetchResult();
   }, [id, user, reloadNonce]);
+
+  const closeUpgradePopup = () => {
+    setShowUpgradePopup(false);
+    router.replace(`/validate/${id}`);
+  };
+
+  useEffect(() => {
+    if (!showUpgradePopup) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeUpgradePopup();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showUpgradePopup, id]);
 
   const handleShare = async () => {
     const shareUrl = window.location.href;
@@ -318,6 +349,90 @@ export default function ResultsPage({
 
   return (
     <AuthGuard>
+      {showUpgradePopup && freeUsage && (
+        <div
+          className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm px-4 pb-4 sm:pb-0"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Upgrade your plan"
+          onClick={closeUpgradePopup}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-[6px] border border-black/[0.1] p-6 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={closeUpgradePopup}
+              aria-label="Close"
+              className="absolute right-3 top-3 p-1.5 rounded-[2px] text-[#686C70] hover:text-[#111111] hover:bg-[#EAEAE7] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#767E85]">
+              Report ready
+            </p>
+            <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-[#111111] mt-1.5">
+              {freeUsage.remaining > 0
+                ? `You used ${freeUsage.used} of 3 free validations`
+                : "That was your last free validation"}
+            </h2>
+            <p className="text-[13px] text-[#686C70] mt-2 leading-relaxed">
+              {freeUsage.remaining > 0
+                ? `Free plan gives 3 validations total for lifetime. You have ${freeUsage.remaining} left. Upgrade once and keep validating without worrying about the limit.`
+                : "Free plan gives 3 validations total for lifetime, and all 3 are used. Upgrade once to keep validating."}
+            </p>
+
+            <div className="mt-5 space-y-2.5">
+              <Link
+                href="/pricing"
+                className="flex items-center justify-between gap-3 w-full px-4 py-3.5 rounded-[4px] bg-[#080808] hover:bg-[#1D1D1D] text-white transition-colors"
+              >
+                <span className="flex items-center gap-2.5 text-left">
+                  <Zap className="w-4 h-4 shrink-0" />
+                  <span>
+                    <span className="block text-[13px] font-semibold">Upgrade to Pro</span>
+                    <span className="block text-[11px] text-white/70">10 validations per day · PDF &amp; CSV export</span>
+                  </span>
+                </span>
+                <span className="text-right shrink-0">
+                  <span className="block text-[15px] font-bold">₹499</span>
+                  <span className="block text-[10px] text-white/70">one-time · lifetime</span>
+                </span>
+              </Link>
+
+              <Link
+                href="/pricing"
+                className="flex items-center justify-between gap-3 w-full px-4 py-3.5 rounded-[4px] bg-[#EAEAE7]/70 hover:bg-[#EAEAE7] border border-black/[0.1] text-[#111111] transition-colors"
+              >
+                <span className="flex items-center gap-2.5 text-left">
+                  <Crown className="w-4 h-4 shrink-0" />
+                  <span>
+                    <span className="block text-[13px] font-semibold">Upgrade to Visionary</span>
+                    <span className="block text-[11px] text-[#686C70]">Unlimited validations for lifetime</span>
+                  </span>
+                </span>
+                <span className="text-right shrink-0">
+                  <span className="block text-[15px] font-bold">₹1,999</span>
+                  <span className="block text-[10px] text-[#686C70]">one-time · lifetime</span>
+                </span>
+              </Link>
+            </div>
+
+            <button
+              type="button"
+              onClick={closeUpgradePopup}
+              className="w-full mt-4 py-2.5 text-[12px] font-medium text-[#686C70] hover:text-[#111111] cursor-pointer"
+            >
+              Continue to my report
+            </button>
+            <p className="text-center text-[11px] text-[#767E85]">
+              One-time payment only. No subscription, no recurring fees.
+            </p>
+          </div>
+        </div>
+      )}
       <div className="min-h-screen px-5 sm:px-8 pt-20 pb-12">
         <div className="max-w-6xl mx-auto">
           {/* Back navigation */}

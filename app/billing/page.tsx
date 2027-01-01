@@ -125,7 +125,7 @@ function BillingContent() {
                   </div>
                 </div>
                 <div className="text-left sm:text-right">
-                  <p className="text-[11px] font-mono uppercase text-[#767E85]">Today&apos;s Usage</p>
+                  <p className="text-[11px] font-mono uppercase text-[#767E85]">{currentPlanId === "free" ? "Lifetime Usage" : "Today's Usage"}</p>
                   <p className="text-lg font-semibold tabular-nums">
                     {usage.limit === "Unlimited"
                       ? `${usage.used} used · Unlimited`
@@ -150,7 +150,7 @@ function BillingContent() {
                 <div>
                   <p className="text-[11px] font-mono uppercase text-[#767E85]">Validity</p>
                   <p className="font-medium mt-0.5">
-                    {currentPlanId === "free" ? "Ongoing free tier" : "Lifetime (no expiry)"}
+                    {currentPlanId === "free" ? "3 validations total (lifetime)" : "Lifetime (no expiry)"}
                   </p>
                 </div>
               </div>

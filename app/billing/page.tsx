@@ -15,6 +15,7 @@ import {
 } from "@/lib/plans";
 import { formatDateIN } from "@/lib/normalize-validation";
 import { ReceiptPrinter } from "@/components/ui/receipt-printer";
+import { downloadBillPdf } from "@/lib/bill-pdf";
 import {
   CheckCircle2,
   Clock,
@@ -22,6 +23,7 @@ import {
   CreditCard,
   Loader2,
   Mail,
+  Download,
 } from "lucide-react";
 
 interface UsageInfo {
@@ -207,9 +209,13 @@ function BillingContent() {
                       ) : (
                         <Link
                           href="/pricing"
-                          className="w-full py-2 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-xs font-medium text-center transition-colors"
+                          className={`w-full h-10 rounded-[4px] text-white text-xs font-semibold flex items-center justify-center transition-all hover:-translate-y-px ${
+                            p.id === "visionary"
+                              ? "bg-gradient-to-r from-[#0D3B2E] to-[#206B53] shadow-[0_8px_20px_rgba(32,107,83,0.28)]"
+                              : "bg-gradient-to-r from-[#080808] to-[#2B2E31] shadow-[0_8px_20px_rgba(0,0,0,0.2)]"
+                          }`}
                         >
-                          Upgrade ({p.priceLabel})
+                          Upgrade to {p.name} ({p.priceLabel})
                         </Link>
                       )}
                     </div>
@@ -276,7 +282,7 @@ function BillingContent() {
                     {currentConfig.name} Lifetime Bill
                   </h2>
                   <p className="text-sm text-[#686C70] leading-relaxed">
-                    Your {currentConfig.name} membership is active. Pull the receipt down to tear it off or click Print receipt anytime.
+                    Your {currentConfig.name} membership is active. Pull the receipt down to tear it off, or download the bill as a PDF anytime.
                   </p>
                   <div className="pt-2 text-xs text-[#686C70] space-y-1 font-mono">
                     <p>Holder: {user?.displayName || user?.email}</p>
@@ -284,6 +290,29 @@ function BillingContent() {
                     <p>Date: {approvedReq ? formatDateIN(approvedReq.createdAt) : formatDateIN(new Date())}</p>
                     {approvedReq?.utr && <p>UTR: {approvedReq.utr}</p>}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadBillPdf({
+                        planName: currentConfig.name,
+                        amountInr: currentConfig.priceInr,
+                        holder: user?.displayName || user?.email || "",
+                        email: user?.email || undefined,
+                        dateLabel: approvedReq ? formatDateIN(approvedReq.createdAt) : formatDateIN(new Date()),
+                        orderNumber: approvedReq?.utr
+                          ? approvedReq.utr.slice(-6).toUpperCase()
+                          : approvedReq?.id
+                          ? approvedReq.id.slice(0, 6).toUpperCase()
+                          : currentPlanId.toUpperCase(),
+                        utr: approvedReq?.utr || undefined,
+                        upiId: UPI_ID,
+                      })
+                    }
+                    className="mt-4 inline-flex items-center gap-2 px-4 h-10 rounded-[2px] bg-[#080808] hover:bg-[#1D1D1D] text-white text-[12px] font-medium transition-colors cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    Download bill (PDF)
+                  </button>
                 </div>
 
                 <div className="flex justify-center w-full md:w-auto">

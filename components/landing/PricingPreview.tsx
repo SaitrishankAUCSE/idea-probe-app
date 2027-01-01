@@ -128,10 +128,12 @@ export function PricingPreview() {
                     ? (user ? "/validate" : "/signup")
                     : (user ? "/pricing" : "/signup")
                 }
-                className={`block text-center py-3 rounded-xl font-semibold transition-all duration-300 ${
-                  plan.popular
-                    ? "gradient-primary text-white hover:shadow-[0_0_30px_rgba(19,106,183,0.3)] hover:scale-[1.02]"
-                    : "bg-background-tertiary text-foreground hover:bg-border-hover"
+                className={`block text-center py-3.5 px-4 rounded-[4px] font-semibold text-[13px] transition-all duration-200 hover:-translate-y-px ${
+                  plan.priceId === "visionary"
+                    ? "bg-gradient-to-r from-[#0D3B2E] to-[#206B53] text-white shadow-[0_10px_24px_rgba(32,107,83,0.28)]"
+                    : plan.priceId === "pro"
+                    ? "bg-gradient-to-r from-[#080808] to-[#2B2E31] text-white shadow-[0_10px_24px_rgba(0,0,0,0.22)]"
+                    : "bg-white text-[#111111] border border-black/[0.22] hover:bg-[#111111] hover:text-white"
                 }`}
               >
                 {plan.priceId === "free" && user ? "Validate an Idea" : plan.cta}

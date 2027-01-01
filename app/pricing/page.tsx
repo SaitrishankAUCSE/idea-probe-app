@@ -26,6 +26,8 @@ import {
   ExternalLink,
   Clock,
   AlertCircle,
+  Crown,
+  ArrowRight,
 } from "lucide-react";
 
 const faqs = [
@@ -350,21 +352,39 @@ export default function PricingPage() {
                     aria-disabled={disabled}
                     tabIndex={disabled ? -1 : undefined}
                     onClick={disabled ? undefined : () => handleSelectPlan(plan)}
-                    className={`w-full py-2.5 rounded-[2px] font-medium text-[12px] transition-colors flex items-center justify-center gap-2 ${
+                    className={`w-full h-12 px-4 rounded-[4px] font-semibold text-[13px] tracking-[-0.01em] transition-all duration-200 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#206B53] focus-visible:ring-offset-2 ${
                       disabled
-                        ? "bg-[#EAEAE7] text-[#686C70] border border-black/[0.08] cursor-not-allowed pointer-events-none select-none opacity-80"
-                        : plan.popular
-                        ? "bg-[#080808] text-white hover:bg-[#1D1D1D] cursor-pointer"
-                        : "bg-[#EAEAE7]/70 text-[#111111] border border-black/[0.12] hover:border-black/30 cursor-pointer"
+                        ? "bg-[#EAEAE7] text-[#686C70] border border-black/[0.08] cursor-not-allowed pointer-events-none select-none"
+                        : plan.id === "visionary"
+                        ? "bg-gradient-to-r from-[#0D3B2E] to-[#206B53] text-white shadow-[0_10px_24px_rgba(32,107,83,0.28)] hover:shadow-[0_14px_30px_rgba(32,107,83,0.34)] hover:-translate-y-px active:translate-y-0 cursor-pointer"
+                        : plan.id === "pro"
+                        ? "bg-gradient-to-r from-[#080808] to-[#2B2E31] text-white shadow-[0_10px_24px_rgba(0,0,0,0.22)] hover:shadow-[0_14px_30px_rgba(0,0,0,0.28)] hover:-translate-y-px active:translate-y-0 cursor-pointer"
+                        : "bg-white text-[#111111] border border-black/[0.22] hover:bg-[#111111] hover:text-white hover:-translate-y-px active:translate-y-0 cursor-pointer"
                     }`}
                   >
-                    {isCurrent
-                      ? "Current Plan"
-                      : isLowerThanCurrent
-                      ? `Included in ${PLANS[currentPlan!].name}`
-                      : plan.id === "free"
-                      ? "Get Started Free"
-                      : `Buy ${plan.name} via UPI (${plan.priceLabel})`}
+                    {isCurrent ? (
+                      <>
+                        <CheckCircle2 className="w-4 h-4" />
+                        Current Plan
+                      </>
+                    ) : isLowerThanCurrent ? (
+                      `Included in ${PLANS[currentPlan!].name}`
+                    ) : plan.id === "free" ? (
+                      <>
+                        Get Started Free
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    ) : (
+                      <>
+                        {plan.id === "visionary" ? (
+                          <Crown className="w-4 h-4" />
+                        ) : (
+                          <Zap className="w-4 h-4" />
+                        )}
+                        Buy {plan.name} via UPI ({plan.priceLabel})
+                        <ArrowRight className="w-4 h-4 opacity-80" />
+                      </>
+                    )}
                   </button>
                 )}
               </div>

@@ -387,7 +387,7 @@ export default function ResultsPage({
             <div className="mt-5 space-y-2.5">
               <Link
                 href="/pricing"
-                className="flex items-center justify-between gap-3 w-full px-4 py-3.5 rounded-[4px] bg-[#080808] hover:bg-[#1D1D1D] text-white transition-colors"
+                className="flex items-center justify-between gap-3 w-full px-4 py-3.5 rounded-[4px] bg-gradient-to-r from-[#080808] to-[#2B2E31] hover:brightness-125 text-white shadow-[0_10px_24px_rgba(0,0,0,0.22)] transition-all"
               >
                 <span className="flex items-center gap-2.5 text-left">
                   <Zap className="w-4 h-4 shrink-0" />
@@ -404,18 +404,18 @@ export default function ResultsPage({
 
               <Link
                 href="/pricing"
-                className="flex items-center justify-between gap-3 w-full px-4 py-3.5 rounded-[4px] bg-[#EAEAE7]/70 hover:bg-[#EAEAE7] border border-black/[0.1] text-[#111111] transition-colors"
+                className="flex items-center justify-between gap-3 w-full px-4 py-3.5 rounded-[4px] bg-gradient-to-r from-[#0D3B2E] to-[#206B53] hover:brightness-110 text-white shadow-[0_10px_24px_rgba(32,107,83,0.28)] transition-all"
               >
                 <span className="flex items-center gap-2.5 text-left">
                   <Crown className="w-4 h-4 shrink-0" />
                   <span>
                     <span className="block text-[13px] font-semibold">Upgrade to Visionary</span>
-                    <span className="block text-[11px] text-[#686C70]">Unlimited validations for lifetime</span>
+                    <span className="block text-[11px] text-white/70">Unlimited validations for lifetime</span>
                   </span>
                 </span>
                 <span className="text-right shrink-0">
                   <span className="block text-[15px] font-bold">₹1,999</span>
-                  <span className="block text-[10px] text-[#686C70]">one-time · lifetime</span>
+                  <span className="block text-[10px] text-white/70">one-time · lifetime</span>
                 </span>
               </Link>
             </div>

@@ -26,6 +26,7 @@ import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { SITE_URL, SITE_DESCRIPTION } from "@/lib/site";
 
 /* --- Font Loading ---
    Next.js downloads these at build time and self-hosts them.
@@ -57,27 +58,33 @@ export const metadata: Metadata = {
     default: "IdeaProbe — Validate Before You Build",
     template: "%s | IdeaProbe", // Pages can set title: "Pricing" → "Pricing | IdeaProbe"
   },
-  description:
-    "AI-powered startup idea validator. Get competitors, market sizing, and risk assessment before you build.",
+  description: SITE_DESCRIPTION,
   keywords: [
+    "startup idea validator",
+    "validate startup idea",
+    "idea validation tool",
     "startup validation",
-    "idea validator",
-    "market research",
+    "business idea validator",
+    "market sizing",
     "competitor analysis",
-    "startup tools",
-    "AI business analysis",
+    "startup market research",
+    "MVP validation",
+    "founder tools",
+    "AI startup tools",
+    "validate before you build",
   ],
+  alternates: { canonical: "/" },
+  robots: { index: true, follow: true },
   authors: [{ name: "IdeaProbe" }],
-  metadataBase: new URL("https://idea-probe-app.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   icons: {
     icon: [{ url: "/icon?v=3", sizes: "512x512", type: "image/png" }],
     apple: [{ url: "/apple-icon?v=3", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
     title: "IdeaProbe — Validate Before You Build",
-    description:
-      "AI-powered startup idea validator. Get competitors, market sizing, and risk assessment before you build.",
-    url: "https://idea-probe-app.vercel.app",
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
     siteName: "IdeaProbe",
     type: "website",
     images: [
@@ -92,8 +99,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "IdeaProbe — Validate Before You Build",
-    description:
-      "AI-powered startup idea validator. Get competitors, market sizing, and risk assessment before you build.",
+    description: SITE_DESCRIPTION,
     images: ["/opengraph-image?v=3"],
   },
 };
@@ -122,6 +128,25 @@ export default function RootLayout({
       className={`${jakarta.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen flex flex-col antialiased">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "SoftwareApplication",
+              name: "IdeaProbe",
+              url: SITE_URL,
+              applicationCategory: "BusinessApplication",
+              operatingSystem: "Web",
+              description: SITE_DESCRIPTION,
+              offers: [
+                { "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR", description: "3 validations total for lifetime" },
+                { "@type": "Offer", name: "Pro Lifetime", price: "499", priceCurrency: "INR", description: "One-time payment, 10 validations per day, PDF and CSV export" },
+                { "@type": "Offer", name: "Visionary Lifetime", price: "1999", priceCurrency: "INR", description: "One-time payment, unlimited validations, PDF and CSV export" },
+              ],
+            }),
+          }}
+        />
         <AuthProvider>
           {/* Navbar is OUTSIDE of <main> so it's always at the top */}
           <Navbar />

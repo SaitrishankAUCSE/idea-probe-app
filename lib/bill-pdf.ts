@@ -22,7 +22,7 @@ export function downloadBillPdf(bill: BillDetails) {
   doc.setFillColor(250, 247, 238);
   doc.rect(0, 0, W, 165, "F");
 
-  // logo mark: silver disc, dark crescent, rays, mint hub
+  // logo mark: silver disc, dark crescent, rays (main logo)
   const lx = cx;
   const ly = 16;
   doc.setFillColor(200, 203, 206);
@@ -42,7 +42,7 @@ export function downloadBillPdf(bill: BillDetails) {
   }
   doc.setFillColor(238, 239, 236);
   doc.circle(lx - 0.8, ly, 2.5, "F");
-  doc.setFillColor(32, 107, 83);
+  doc.setFillColor(244, 244, 241);
   doc.circle(lx - 0.8, ly, 1.05, "F");
 
   doc.setTextColor(17, 17, 17);

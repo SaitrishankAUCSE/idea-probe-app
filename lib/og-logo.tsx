@@ -1,7 +1,7 @@
 /**
  * IdeaProbe logo mark for share image / favicon / app icon.
  * Matches the website header logo: silver disc, dark crescent on the left,
- * fine rays from the hub, with a mint probe dot in the centre.
+ * fine rays from the hub. This is the main logo used everywhere.
  * Built from divs because next/og (Satori) renders these reliably.
  */
 export function LogoMark({ size = 110 }: { size?: number }) {
@@ -74,7 +74,7 @@ export function LogoMark({ size = 110 }: { size?: number }) {
             width: size * 0.13,
             height: size * 0.13,
             borderRadius: 999,
-            background: "#206b53",
+            background: "#f4f4f1",
           }}
         />
       </div>

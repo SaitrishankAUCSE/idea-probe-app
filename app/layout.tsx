@@ -70,8 +70,8 @@ export const metadata: Metadata = {
   authors: [{ name: "IdeaProbe" }],
   metadataBase: new URL("https://idea-probe-app.vercel.app"),
   icons: {
-    icon: [{ url: "/icon", sizes: "512x512", type: "image/png" }],
-    apple: [{ url: "/apple-icon", sizes: "180x180", type: "image/png" }],
+    icon: [{ url: "/icon?v=3", sizes: "512x512", type: "image/png" }],
+    apple: [{ url: "/apple-icon?v=3", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
     title: "IdeaProbe — Validate Before You Build",
@@ -82,7 +82,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/opengraph-image",
+        url: "/opengraph-image?v=3",
         width: 1200,
         height: 630,
         alt: "IdeaProbe — Validate before you build",
@@ -94,7 +94,7 @@ export const metadata: Metadata = {
     title: "IdeaProbe — Validate Before You Build",
     description:
       "AI-powered startup idea validator. Get competitors, market sizing, and risk assessment before you build.",
-    images: ["/opengraph-image"],
+    images: ["/opengraph-image?v=3"],
   },
 };
 
